@@ -205,7 +205,7 @@ const fr: MarketingDictionary = {
     ctaPaid: "Choisir {plan}",
     plans: {
       free: { name: "Free", tagline: "Essayez le scan IA sur vos propres reçus." },
-      starter: { name: "Starter", tagline: "Pour les indépendants et fondateurs solo." },
+      starter: { name: "Personal", tagline: "Pour vos frais personnels et les indépendants." },
       pro: { name: "Pro", tagline: "Pour les entreprises en croissance et petites équipes." },
       business: { name: "Business", tagline: "Pour les équipes avec approbations et rôles." },
     },

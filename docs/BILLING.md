@@ -1,6 +1,6 @@
 # Billing — plans, quotas and Stripe
 
-Scontrivo sells four plans (Free, Starter, Pro, Business). **The single source of truth for prices, quotas
+Scontrivo sells four plans (Free, Personal, Pro, Business — internal ids `free`, `starter`, `pro`, `business`). **The single source of truth for prices, quotas
 and features is `src/lib/plans.ts`**; never duplicate a number elsewhere. Stripe only holds the matching
 recurring Prices, referenced server-side by env (`src/server/billing/prices.ts`).
 
@@ -15,9 +15,9 @@ except by the operator's grant script.
 
    | Product | Monthly price | Yearly price | Env vars |
    |---|---|---|---|
-   | Scontrivo Starter | $3.99 / month | $39.99 / year | `STRIPE_PRICE_STARTER_MONTHLY`, `STRIPE_PRICE_STARTER_YEARLY` |
-   | Scontrivo Pro | $12.99 / month | $129.99 / year | `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` |
-   | Scontrivo Business | $34.99 / month | $349.99 / year | `STRIPE_PRICE_BUSINESS_MONTHLY`, `STRIPE_PRICE_BUSINESS_YEARLY` |
+   | Scontrivo Personal | 3,99 € / month | 39,99 € / year | `STRIPE_PRICE_STARTER_MONTHLY`, `STRIPE_PRICE_STARTER_YEARLY` |
+   | Scontrivo Pro | 7,99 € / month | 79,99 € / year | `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` |
+   | Scontrivo Business | 19,99 € / month | 199,99 € / year | `STRIPE_PRICE_BUSINESS_MONTHLY`, `STRIPE_PRICE_BUSINESS_YEARLY` |
 
    Use "tax behaviour: exclusive" if you enable Stripe Tax. Copy each `price_…` id into `.env`.
 3. **API key** — Developers → API keys → secret key `sk_test_…` → `STRIPE_SECRET_KEY`. (A restricted key works too:

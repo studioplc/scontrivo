@@ -35,13 +35,13 @@ export function Topbar({ user, orgs, activeOrgId, superAdmin }: { user: { name: 
       <Link href="/dashboard" className="lg:hidden" aria-label="Accueil"><LogoMark className="size-7" /></Link>
       <button
         onClick={() => window.dispatchEvent(new Event("open-command"))}
-        className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-subtle shadow-card transition hover:border-border-strong sm:max-w-md"
+        className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-subtle shadow-card transition hover:border-border-strong sm:max-w-md"
       >
         <Search className="size-4" />
-        <span className="flex-1 truncate text-left">Rechercher dépenses, fournisseurs, factures…</span>
+        <span className="min-w-0 flex-1 truncate text-left"><span className="sm:hidden">Rechercher…</span><span className="max-sm:hidden">Rechercher dépenses, fournisseurs, factures…</span></span>
         <span className="hidden gap-1 sm:flex"><Kbd>⌘</Kbd><Kbd>K</Kbd></span>
       </button>
-      <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
         {showPeriod && (
           <Dropdown>
             <DropdownTrigger asChild>

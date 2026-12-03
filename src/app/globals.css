@@ -90,7 +90,10 @@
   --radius-2xl: 18px;
 }
 
-html { -webkit-tap-highlight-color: transparent; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Never let a wide element widen the page on phones: the viewport (and the fixed bottom bar) stays put.
+   `clip` (not `hidden`) keeps position: sticky working. */
+html, body { overflow-x: clip; max-width: 100%; }
 body {
   background: var(--bg);
   color: var(--fg);

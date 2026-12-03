@@ -11,7 +11,7 @@ const sub = (over: Partial<Parameters<typeof effectivePlan>[0] & object> = {}) =
 describe("effective plan", () => {
   it("no subscription = Free", () => {
     expect(effectivePlan(null).plan.id).toBe("free");
-    expect(effectivePlan(null).plan.scansPerMonth).toBe(10);
+    expect(effectivePlan(null).plan.scansPerMonth).toBe(20);
   });
   it("active / trialing / past_due grant the paid plan", () => {
     for (const status of ["active", "trialing", "past_due"]) expect(effectivePlan(sub({ status }), d("2026-06-01T00:00:00Z")).plan.id).toBe("pro");

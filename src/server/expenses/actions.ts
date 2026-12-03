@@ -139,7 +139,7 @@ export async function bulkUpdate(ids: string[], patch: z.infer<typeof Bulk>) {
       else if (Object.keys(fields).length && ("categoryId" in fields || "projectId" in fields)) {
         // Classification changes are allowed on validated expenses (amounts stay frozen).
         await db.expense.update({ where: { id: e.id }, data: { ...("categoryId" in fields ? { categoryId: fields.categoryId, classificationSource: "manual" } : {}), ...("projectId" in fields ? { projectId: fields.projectId } : {}), revisions: { create: { source: "user", userId: ctx.userId, changes: fields as Prisma.InputJsonValue } } } });
-        if (fields.categoryId) await learnFromCorrection(ctx.orgId, e.merchantName, fields.categoryId);
+        if ("categoryId" in fields) await learnFromCorrection(ctx.orgId, e.merchantId);
         n++;
       }
       if (validate) { try { await validateExpense(ctx.orgId, ctx.userId, e.id); n++; } catch {} }

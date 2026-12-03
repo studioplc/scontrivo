@@ -18,13 +18,14 @@ export function LogoMark({ className, tone = "brand" }: { className?: string; to
   );
 }
 
-/** Lowercase wordmark with the violet dot: "scontrivo." */
+/** Lowercase wordmark followed by a round emerald dot: "scontrivo●". The dot is drawn (not a font period) so it stays visible on dark backgrounds. */
+export const LOGO_DOT = "#10B981";
 export function Wordmark({ className }: { className?: string }) {
   const name = BRAND.name.toLowerCase();
   return (
-    <span className={cn("text-[17px] font-semibold tracking-[-0.03em]", className)}>
+    <span className={cn("inline-flex items-baseline text-[22px] font-semibold leading-none tracking-[-0.035em]", className)}>
       {name}
-      <span className="text-[var(--brand)]">.</span>
+      <span aria-hidden className="ml-[0.06em] inline-block size-[0.26em] shrink-0 rounded-full" style={{ background: LOGO_DOT }} />
     </span>
   );
 }
@@ -32,7 +33,7 @@ export function Wordmark({ className }: { className?: string }) {
 export function Logo({ className, collapsed }: { className?: string; collapsed?: boolean }) {
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
-      <LogoMark />
+      <LogoMark className="size-9" />
       {!collapsed && <Wordmark />}
     </div>
   );

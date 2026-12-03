@@ -1,7 +1,7 @@
 import type { PlanId, PlanVersion } from "@/lib/plans";
 import { formatPrice, yearlyMonthlyEquivalent, yearlySavingPct } from "@/lib/plans";
 
-export const PLAN_NAME: Record<PlanId, string> = { free: "Free", starter: "Starter", pro: "Pro", business: "Business" };
+export const PLAN_NAME: Record<PlanId, string> = { free: "Free", starter: "Personal", pro: "Pro", business: "Business" };
 export const INTERVAL_LABEL = { month: "mensuel", year: "annuel" } as const;
 
 export const STATUS_LABEL: Record<string, { label: string; tone: "neutral" | "brand" | "success" | "warning" | "danger" }> = {

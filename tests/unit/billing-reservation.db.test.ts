@@ -1,3 +1,4 @@
+import { PLANS } from "@/lib/plans";
 /**
  * Concurrency proof for the atomic quota reservation — runs against the dev PostgreSQL (DATABASE_URL in .env).
  * Skipped automatically when the database is unreachable. Creates and deletes a throw-away organisation.
@@ -33,17 +34,19 @@ afterAll(async () => {
   if (db) await db.$disconnect();
 });
 
-describe.skipIf(!hasDb)("atomic scan reservation (Free plan, 10 scans)", () => {
+const Q = PLANS.free.scansPerMonth;
+
+describe.skipIf(!hasDb)("atomic scan reservation (Free plan quota)", () => {
   it("never grants more than the quota under concurrency", async (t) => {
     if (!ok) return t.skip();
     process.env.BILLING_ENFORCED = "true";
-    const results = await Promise.all(Array.from({ length: 30 }, (_, i) => ent.reserveUsage({ orgId, kind: "scan", quantity: 1, idempotencyKey: `test:${orgId}:${i}` })));
-    expect(results.filter((r) => r.ok)).toHaveLength(10);
+    const results = await Promise.all(Array.from({ length: Q + 20 }, (_, i) => ent.reserveUsage({ orgId, kind: "scan", quantity: 1, idempotencyKey: `test:${orgId}:${i}` })));
+    expect(results.filter((r) => r.ok)).toHaveLength(Q);
     granted = results.map((r, i) => (r.ok ? `test:${orgId}:${i}` : null)).filter((k): k is string => !!k);
     expect(results.filter((r) => !r.ok && r.reason === "quota")).toHaveLength(20);
     const counter = await db.usageCounter.findFirstOrThrow({ where: { organizationId: orgId, kind: "scan" } });
-    expect(counter.used).toBe(10);
-    expect(await db.usageEvent.count({ where: { organizationId: orgId, status: "reserved" } })).toBe(10);
+    expect(counter.used).toBe(Q);
+    expect(await db.usageEvent.count({ where: { organizationId: orgId, status: "reserved" } })).toBe(Q);
     expect(counter.alert80At).not.toBeNull();
     expect(counter.alert100At).not.toBeNull();
   }, 60_000);
@@ -53,16 +56,16 @@ describe.skipIf(!hasDb)("atomic scan reservation (Free plan, 10 scans)", () => {
     await ent.releaseUsage(granted[0]);
     await ent.releaseUsage(granted[0]); // idempotent
     let c = await db.usageCounter.findFirstOrThrow({ where: { organizationId: orgId, kind: "scan" } });
-    expect(c.used).toBe(9);
+    expect(c.used).toBe(Q - 1);
     // Same idempotency key reserved concurrently (e.g. BullMQ retry racing a stalled attempt): charged once.
     const again = await Promise.all(Array.from({ length: 5 }, () => ent.reserveUsage({ orgId, kind: "scan", quantity: 1, idempotencyKey: granted[0] })));
     expect(again.every((r) => r.ok)).toBe(true);
     c = await db.usageCounter.findFirstOrThrow({ where: { organizationId: orgId, kind: "scan" } });
-    expect(c.used).toBe(10);
+    expect(c.used).toBe(Q);
     await ent.commitUsage(granted[0]);
     await ent.releaseUsage(granted[0]); // committed → release is a no-op
     c = await db.usageCounter.findFirstOrThrow({ where: { organizationId: orgId, kind: "scan" } });
-    expect(c.used).toBe(10);
+    expect(c.used).toBe(Q);
   }, 60_000);
 
   it("multi-page documents need all their credits; own API key bypasses but is logged", async (t) => {

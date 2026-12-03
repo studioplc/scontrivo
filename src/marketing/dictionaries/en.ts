@@ -206,7 +206,7 @@ const en = {
     ctaPaid: "Choose {plan}",
     plans: {
       free: { name: "Free", tagline: "Try AI scanning on your own receipts." },
-      starter: { name: "Starter", tagline: "For freelancers and solo founders." },
+      starter: { name: "Personal", tagline: "For personal expenses and freelancers." },
       pro: { name: "Pro", tagline: "For growing businesses and small teams." },
       business: { name: "Business", tagline: "For teams with approvals and roles." },
     },

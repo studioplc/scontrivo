@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
-import { Check, ImagePlus, Loader2, MapPin, RotateCcw, RotateCw, ScanLine, Sparkles, TriangleAlert, X, Zap, FileUp, Contrast } from "lucide-react";
+import { Check, ImagePlus, Loader2, MapPin, RotateCcw, RotateCw, ScanLine, Sparkles, TriangleAlert, X, Zap, FileUp, Contrast, Layers } from "lucide-react";
 import { enqueue, flush, list, onQueueChange, preview, type QueueItem } from "@/lib/offline-queue";
 import { blurScore, detectCorners, enhance, loadBitmap, rotate, toJpeg, warp, type Pt } from "@/lib/image-tools";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,11 @@ export function CaptureFlow() {
   const [geo, setGeo] = useState(false);
   const [flash, setFlash] = useState(false);
   const [after, setAfter] = useState<{ clientId: string; online: boolean } | null>(null);
+  // Burst mode: several receipts in a row, each cropped/enhanced automatically in the background (no editing screen).
+  const [burst, setBurst] = useState(false);
+  const [burstCount, setBurstCount] = useState(0);
+  const [processing, setProcessing] = useState(0);
+  const lastShot = useRef(0);
 
   // queue tray
   const refreshQueue = useCallback(async () => {
@@ -35,7 +40,13 @@ export function CaptureFlow() {
   }, []);
   useEffect(() => { refreshQueue(); return onQueueChange(refreshQueue); }, [refreshQueue]);
   useEffect(() => { if (params.get("shared")) { toast.success("Fichiers partagés ajoutés à votre file d’import"); flush(); } }, [params]);
-  useEffect(() => { try { setGeo(localStorage.getItem("capture:geo") === "1"); } catch {} }, []);
+  useEffect(() => { try { setGeo(localStorage.getItem("capture:geo") === "1"); setBurst(localStorage.getItem("capture:burst") === "1"); } catch {} }, []);
+  const toggleBurst = () => {
+    const n = !burst;
+    setBurst(n); setBurstCount(0);
+    try { localStorage.setItem("capture:burst", n ? "1" : "0"); } catch {}
+    if (n) toast.message("Mode rafale : photographiez les facturettes l’une après l’autre — chacune devient une dépense");
+  };
 
   // camera
   const startCamera = useCallback(async () => {
@@ -73,14 +84,44 @@ export function CaptureFlow() {
   const shoot = async () => {
     const v = videoRef.current;
     if (!v || !v.videoWidth) return;
+    if (burst && Date.now() - lastShot.current < 400) return; // ignore accidental double taps
+    lastShot.current = Date.now();
     setFlash(true); setTimeout(() => setFlash(false), 120);
     navigator.vibrate?.(15);
     const c = document.createElement("canvas");
     c.width = v.videoWidth; c.height = v.videoHeight;
     c.getContext("2d")!.drawImage(v, 0, 0);
     const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), "image/jpeg", 0.95));
-    openDraft(blob, `capture-${new Date().toISOString().replace(/[:.]/g, "-")}.jpg`, "CAMERA");
+    const name = `capture-${new Date().toISOString().replace(/[:.]/g, "-")}.jpg`;
+    if (burst) void burstSave(blob, name, "CAMERA");
+    else openDraft(blob, name, "CAMERA");
   };
+
+  /** Burst: automatic crop + enhancement, blurry shots rejected at once so the user can retake them. */
+  async function burstSave(file: Blob, name: string, source: Draft["source"]) {
+    setProcessing((n) => n + 1);
+    try {
+      let processed: Blob | null = null;
+      try {
+        const bmp = await loadBitmap(file);
+        if (blurScore(bmp) < 60) {
+          navigator.vibrate?.([40, 60, 40]);
+          toast.error("Photo floue, non enregistrée. Reprenez cette facturette.");
+          return;
+        }
+        const { corners, confident } = detectCorners(bmp);
+        // edges not found: keep the full frame (the original is always kept on the server anyway)
+        processed = await toJpeg(enhance(confident ? warp(bmp, corners) : warp(bmp, [{ x: 0, y: 0 }, { x: bmp.width, y: 0 }, { x: bmp.width, y: bmp.height }, { x: 0, y: bmp.height }]), "auto"));
+        bmp.close();
+      } catch { /* undecodable in the browser (e.g. HEIC): the original is sent as-is */ }
+      const pos = await position();
+      await enqueue({ original: file, processed, name, source, latitude: pos?.latitude, longitude: pos?.longitude });
+      setBurstCount((n) => n + 1);
+      flush().then((n) => n && router.refresh());
+    } catch {
+      toast.error("Impossible d’enregistrer cette photo. Reprenez-la.");
+    } finally { setProcessing((n) => n - 1); }
+  }
 
   const position = (): Promise<{ latitude: number; longitude: number } | null> =>
     new Promise((resolve) => {
@@ -115,10 +156,13 @@ export function CaptureFlow() {
       <div className="flex items-center justify-between px-4 pb-2 pt-[max(env(safe-area-inset-top),12px)]">
         <button onClick={() => router.back()} className="grid size-10 place-items-center rounded-full bg-white/10" aria-label="Fermer"><X className="size-5" /></button>
         <div className="flex items-center gap-2">
+          <button onClick={toggleBurst} className={cn("flex h-10 items-center gap-1.5 rounded-full px-3 text-xs", burst ? "bg-white text-black" : "bg-white/10")} aria-pressed={burst}>
+            <Layers className="size-4" />Rafale
+          </button>
           <button
             onClick={() => { const n = !geo; setGeo(n); try { localStorage.setItem("capture:geo", n ? "1" : "0"); } catch {}; if (n) toast.message("La position sera jointe aux nouvelles captures (uniquement avec votre autorisation)"); }}
             className={cn("flex h-10 items-center gap-1.5 rounded-full px-3 text-xs", geo ? "bg-white text-black" : "bg-white/10")} aria-pressed={geo}
-          ><MapPin className="size-4" />{geo ? "Position activée" : "Position désactivée"}</button>
+          ><MapPin className="size-4" /><span className="max-sm:hidden">{geo ? "Position activée" : "Position désactivée"}</span></button>
           {camState === "live" && <button onClick={toggleTorch} className={cn("grid size-10 place-items-center rounded-full", torch ? "bg-yellow-300 text-black" : "bg-white/10")} aria-label="Flash"><Zap className="size-5" /></button>}
         </div>
       </div>
@@ -129,7 +173,13 @@ export function CaptureFlow() {
           <>
             <video ref={videoRef} playsInline muted className="absolute inset-0 size-full object-cover" />
             <div className="pointer-events-none absolute inset-6 rounded-3xl border-2 border-white/60 [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)] sm:inset-x-[20%]" />
-            <p className="absolute inset-x-0 bottom-4 text-center text-sm text-white/80">Placez le justificatif dans le cadre</p>
+            <p className="absolute inset-x-0 bottom-4 text-center text-sm text-white/80">
+              {burst
+                ? burstCount || processing
+                  ? <><span className="rounded-full bg-white px-2 py-0.5 font-semibold text-black">{burstCount}</span> facturette{burstCount > 1 ? "s" : ""} en file{processing ? " · traitement…" : ""} — suivante !</>
+                  : "Rafale : une facturette à la fois, déclenchez puis passez à la suivante"
+                : "Placez le justificatif dans le cadre"}
+            </p>
             {camState === "starting" && <div className="absolute inset-0 grid place-items-center"><Loader2 className="size-8 animate-spin text-white/70" /></div>}
           </>
         ) : (
@@ -162,7 +212,7 @@ export function CaptureFlow() {
       {/* controls */}
       <div className="grid grid-cols-3 items-center px-8 pb-[max(env(safe-area-inset-bottom),20px)] pt-4">
         <button onClick={() => galleryRef.current?.click()} className="grid size-12 place-items-center justify-self-start rounded-2xl bg-white/10" aria-label="Choisir dans la galerie"><ImagePlus className="size-6" /></button>
-        <button onClick={camState === "live" ? shoot : () => fallbackRef.current?.click()} disabled={busy} className="grid size-20 place-items-center justify-self-center rounded-full border-4 border-white/90 transition active:scale-90" aria-label="Prendre une photo">
+        <button onClick={camState === "live" ? shoot : () => fallbackRef.current?.click()} disabled={busy && !burst} className={cn("grid size-20 place-items-center justify-self-center rounded-full border-4 transition active:scale-90", burst ? "border-[#10B981]" : "border-white/90")} aria-label={burst ? "Prendre la facturette suivante" : "Prendre une photo"}>
           <span className="size-[62px] rounded-full bg-white">{busy && <Loader2 className="m-auto mt-[19px] size-6 animate-spin text-black" />}</span>
         </button>
         <button onClick={() => { flush(); router.push("/inbox"); }} className="justify-self-end rounded-full bg-white/10 px-4 py-2.5 text-sm font-medium">Terminé{queue.length ? ` · ${queue.length}` : ""}</button>
@@ -174,7 +224,7 @@ export function CaptureFlow() {
         if (files.length === 1) return openDraft(files[0], files[0].name, "GALLERY");
         for (const f of files) await save(f, null, f.name, "GALLERY");
       }} />
-      <input ref={fallbackRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openDraft(f, f.name, "CAMERA"); }} />
+      <input ref={fallbackRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) (burst ? burstSave(f, f.name, "CAMERA") : openDraft(f, f.name, "CAMERA")); }} />
 
       <AnimatePresence>{after && <PostCapture key={after.clientId} clientId={after.clientId} online={after.online} onAnother={() => setAfter(null)} />}</AnimatePresence>
       <AnimatePresence>{draft && <Editor draft={draft} setDraft={setDraft} onAccept={accept} busy={busy} />}</AnimatePresence>

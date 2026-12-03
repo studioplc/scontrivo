@@ -54,7 +54,7 @@ export async function upsertExpenseFromExtraction(opts: {
     : null;
 
   // Classification priority: explicit rule > learned rule > merchant default > AI suggestion
-  const rule = await applyRules(orgId, { merchantName: x.merchant.name, description: x.classification.description, gmailSender: opts.gmailSender, currency, total });
+  const rule = await applyRules(orgId, { merchantName: x.merchant.name, merchantKey: merchant?.normalizedName, description: x.classification.description, gmailSender: opts.gmailSender, currency, total });
   const cats = await db.category.findMany({ where: { organizationId: orgId, archived: false } });
   const aiCat = cats.find((c) => !c.parentId && c.name.toLowerCase() === x.classification.category.toLowerCase());
   const aiSub = x.classification.subcategory ? cats.find((c) => c.parentId === aiCat?.id && c.name.toLowerCase() === x.classification.subcategory!.toLowerCase()) : undefined;
@@ -229,7 +229,7 @@ export async function updateExpense(orgId: string, userId: string, id: string, p
       revisions: { create: { source: "user", userId, changes: changes as Prisma.InputJsonValue } },
     },
   });
-  if ("categoryId" in data) await learnFromCorrection(orgId, updated.merchantName, updated.categoryId);
+  if ("categoryId" in data) await learnFromCorrection(orgId, updated.merchantId);
   await logCorrections(orgId, userId, e, changes);
   return updated;
 }
@@ -265,6 +265,7 @@ export async function validateExpense(orgId: string, userId: string, id: string)
     data: { status: "VALIDATED", validationStatus: "MANUALLY_VALIDATED", fxLocked: true, validatedAt: new Date(), validatedById: userId, revisions: { create: { source: "user", userId, changes: { status: { from: e.status, to: "VALIDATED" } } } } },
   });
   await db.document.updateMany({ where: { expenseId: id, status: { not: "VALIDATED" } }, data: { status: "VALIDATED" } });
+  if (updated.categoryId) await learnFromCorrection(orgId, updated.merchantId); // a human confirmed the category
   return updated;
 }
 

@@ -51,7 +51,7 @@ export function Footer({ ctx }: { ctx: MarketingContext }) {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Link href={h("/")} className={cn("inline-flex items-center gap-2.5 rounded-lg", focusDark)} aria-label={t.nav.home}>
-              <LogoMark className="size-7" />
+              <LogoMark className="size-9" />
               <Wordmark className="text-white" />
             </Link>
             <p className="mt-4 max-w-xs text-[15px] text-white/70">{f.tagline}</p>

@@ -1,7 +1,7 @@
 /**
  * Background worker — run as a separate process (docker service "worker").
  *   tsx --conditions=react-server src/worker/index.ts
- * Handles: AI extraction and the daily FX refresh.
+ * Handles: AI extraction, the daily FX refresh, digests and PDF thumbnails.
  */
 import "dotenv/config";
 import { Worker, UnrecoverableError } from "bullmq";
@@ -11,6 +11,7 @@ import { processExtraction, markExtractionFailed, PermanentError } from "@/serve
 import { db } from "@/server/db";
 import { refreshLatest } from "@/server/fx";
 import { sendDigests } from "@/server/automation/notify";
+import { generatePdfPreview } from "@/server/documents/pdf-preview";
 
 const concurrency = Number(process.env.AI_CONCURRENCY ?? 3);
 
@@ -42,6 +43,9 @@ const maintenance = new Worker(
         pairs.set(o.baseCurrency, set);
       }
       for (const [base, quotes] of pairs) for (const q of quotes) if (q !== base) await refreshLatest(q, [base]).catch(() => undefined);
+    }
+    if (job.name === "pdf-preview") {
+      await generatePdfPreview((job.data as { documentId: string }).documentId);
     }
     if (job.name === "digest") {
       const n = await sendDigests();

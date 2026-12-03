@@ -60,7 +60,8 @@ export function InboxView({ items, tab, counts, autoWeek, openUpload, aiReady, c
           {superAdmin && <Button asChild size="sm" variant="secondary"><Link href="/admin/ai">Configurer l’IA</Link></Button>}
         </div>
       )}
-      <Uploader compact={!openUpload && items.length > 0} />
+      {/* On phones the camera button (bottom bar) and its gallery picker cover imports: keep the drop zone for explicit uploads. */}
+      <div className={cn(!openUpload && "max-sm:hidden")}><Uploader compact={!openUpload && items.length > 0} /></div>
 
       <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border bg-surface p-1.5 text-center shadow-card">
         <Link href="/inbox?tab=attention" className={cn("rounded-xl px-2 py-2.5 transition hover:bg-surface-2", counts.attention + counts.errors > 0 && "bg-warning-soft/60")}>

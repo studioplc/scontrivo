@@ -6,7 +6,7 @@ import { storage } from "../storage";
 import { sha256 } from "../crypto";
 import { sniff, virusScan } from "./validate";
 import { analyze, optimize, thumbnail, BLUR_THRESHOLD } from "./image";
-import { enqueueExtraction } from "../jobs/queues";
+import { enqueueExtraction, enqueuePdfPreview } from "../jobs/queues";
 import { assertStorageAvailable } from "../billing/entitlements";
 import type { DocumentSource } from "@/generated/prisma/enums";
 
@@ -29,7 +29,7 @@ export type IngestInput = {
   autoAnalyze?: boolean;
 };
 
-function keyFor(orgId: string, kind: string, ext: string) {
+export function keyFor(orgId: string, kind: string, ext: string) {
   const d = new Date();
   return `${orgId}/${kind}/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${randomUUID()}.${ext}`;
 }
@@ -134,6 +134,9 @@ export async function ingestDocument(input: IngestInput) {
       },
     },
   });
+
+  // PDF thumbnail (page 1) rendered in the background by the worker; a failure never blocks the import.
+  if (type.mime === "application/pdf") await enqueuePdfPreview(document.id).catch((e) => console.error("[pdf-preview] enqueue", (e as Error).message));
 
   const ai = await platformAi();
   // Platform switch (super admin) AND organisation switch (Settings › Traitement & automatisation).

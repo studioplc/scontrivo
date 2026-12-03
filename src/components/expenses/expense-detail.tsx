@@ -78,19 +78,19 @@ export function ExpenseDetail({ e, categories, projects, costCenters, canEdit, c
           <h1 className="truncate text-xl font-semibold tracking-tight">{e.merchantName ?? "Dépense sans titre"}</h1>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted"><span className="tabular">{e.ref}</span>·<span>{e.owner}</span><AnalysisBadge status={e.status} />{e.validationStatus === "AUTO_VALIDATED" && <Badge tone="success">Validée automatiquement</Badge>}<ReimbursementBadge status={e.reimbursementStatus} />{e.isPersonal && <Badge>Personnelle</Badge>}{e.isCompanyPaid && <Badge tone="brand">Payée par l'entreprise</Badge>}</div>
         </div>
-        <div className="text-right"><div className="text-2xl font-semibold tabular">{formatMoney(e.total, e.currency)}</div>{e.currency !== e.baseCurrency && <div className="text-xs text-muted tabular">≈ {formatMoney(e.baseAmount, e.baseCurrency)}</div>}</div>
+        <div className="text-right max-sm:order-last max-sm:w-full max-sm:pl-[52px] max-sm:text-left"><div className="text-2xl font-semibold tabular">{formatMoney(e.total, e.currency)}</div>{e.currency !== e.baseCurrency && <div className="text-xs text-muted tabular">≈ {formatMoney(e.baseAmount, e.baseCurrency)}</div>}</div>
       </div>
 
       <div className="flex gap-1 rounded-lg bg-surface-2 p-1 lg:hidden">
         {(["receipt", "details"] as const).map((t) => <button key={t} onClick={() => setMobileTab(t)} className={cn("flex-1 rounded-md py-1.5 text-sm font-medium", mobileTab === t ? "bg-surface shadow-card" : "text-muted")}>{t === "receipt" ? "Justificatif" : "Détails"}</button>)}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-        <div className={cn("lg:sticky lg:top-20 lg:h-[calc(100dvh-7rem)]", mobileTab !== "receipt" && "max-lg:hidden")}>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+        <div className={cn("min-w-0 lg:sticky lg:top-20 lg:h-[calc(100dvh-7rem)]", mobileTab !== "receipt" && "max-lg:hidden")}>
           <DocumentViewer docs={e.documents} />
         </div>
 
-        <div className={cn("space-y-4", mobileTab !== "details" && "max-lg:hidden")}>
+        <div className={cn("min-w-0 space-y-4", mobileTab !== "details" && "max-lg:hidden")}>
           {/* actions */}
           {canEdit && (
             <div className="flex flex-wrap gap-2">

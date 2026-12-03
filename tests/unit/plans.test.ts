@@ -29,8 +29,8 @@ describe("plans", () => {
 
   it("computes the yearly monthly equivalents shown on the pricing page", () => {
     expect(formatPrice(yearlyMonthlyEquivalent("starter"), "en")).toBe("€3.33");
-    expect(formatPrice(yearlyMonthlyEquivalent("pro"), "en")).toBe("€10.83");
-    expect(formatPrice(yearlyMonthlyEquivalent("business"), "en")).toBe("€29.17");
+    expect(formatPrice(yearlyMonthlyEquivalent("pro"), "en")).toBe("€6.67");
+    expect(formatPrice(yearlyMonthlyEquivalent("business"), "en")).toBe("€16.67");
     expect(yearlyMonthlyEquivalent("free")).toBe(0);
   });
 
@@ -52,16 +52,16 @@ describe("plans", () => {
     expect(scansForPages(30)).toBe(10);
   });
 
-  it("benchmark savings are between 55 % and 59 % at equal scan volumes", () => {
-    const expected = { starter: [55.7, 58.8], pro: [55.2, 56.2], business: [55.7, 56.1] } as const;
+  it("matches the 2026-12 grid", () => {
+    const grid = PLAN_IDS.map((id) => [PLANS[id].price.month, PLANS[id].price.year, PLANS[id].scansPerMonth]);
+    expect(grid).toEqual([[0, 0, 20], [399, 3999, 100], [799, 7999, 500], [1999, 19999, 2000]]);
+  });
+
+  it("every paid plan includes at least twice the benchmark scans for a lower list price", () => {
     for (const row of COMPETITOR_BENCHMARK.rows) {
-      expect(row.scans).toBe(PLANS[row.plan].scansPerMonth);
-      expect(row.users).toBe(PLANS[row.plan].maxUsers);
-      const m = benchmarkSavingPct(row, "month");
-      const y = benchmarkSavingPct(row, "year");
-      expect([m, y]).toEqual(expected[row.plan as keyof typeof expected]);
-      expect(m).toBeGreaterThanOrEqual(55);
-      expect(y).toBeLessThanOrEqual(59);
+      expect(PLANS[row.plan].scansPerMonth).toBeGreaterThanOrEqual(row.scans * 2);
+      expect(benchmarkSavingPct(row, "month")).toBeGreaterThan(55);
+      expect(benchmarkSavingPct(row, "year")).toBeGreaterThan(55);
     }
   });
 });

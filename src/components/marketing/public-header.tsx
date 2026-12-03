@@ -66,7 +66,7 @@ export function PublicHeader({ t, locale, links, signedIn }: { t: MarketingDicti
     >
       <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link href={links.home} aria-label={t.home} className={cn("-m-1 flex items-center gap-2.5 rounded-lg p-1 text-white", focusDark)}>
-          <LogoMark className="size-7" />
+          <LogoMark className="size-9" />
           <Wordmark className="text-white" />
         </Link>
 

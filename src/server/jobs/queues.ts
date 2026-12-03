@@ -31,3 +31,8 @@ export async function enqueueExtraction(orgId: string, documentId: string, opts?
   await queue(QUEUE.extract).add("extract", { orgId, documentId, aiJobId: job.id, force: !!opts?.force }, { jobId, attempts });
   return job;
 }
+
+/** PDF thumbnail (page 1), rendered by the worker after import. Idempotent per document. */
+export async function enqueuePdfPreview(documentId: string) {
+  await queue(QUEUE.maintenance).add("pdf-preview", { documentId }, { jobId: `pdf-preview-${documentId}`, attempts: 2, backoff: { type: "fixed", delay: 10_000 } });
+}

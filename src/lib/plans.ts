@@ -49,7 +49,7 @@ export const PLANS: Record<PlanId, PlanVersion> = {
     id: "free",
     version: CURRENT_PLAN_VERSION,
     price: { month: 0, year: 0 },
-    scansPerMonth: 10,
+    scansPerMonth: 20,
     maxUsers: 1,
     storageMb: 250,
     assistantPerMonth: 0,
@@ -60,7 +60,7 @@ export const PLANS: Record<PlanId, PlanVersion> = {
     id: "starter",
     version: CURRENT_PLAN_VERSION,
     price: { month: 399, year: 3999 },
-    scansPerMonth: 50,
+    scansPerMonth: 100,
     maxUsers: 3,
     storageMb: 2048,
     assistantPerMonth: 0,
@@ -70,8 +70,8 @@ export const PLANS: Record<PlanId, PlanVersion> = {
   pro: {
     id: "pro",
     version: CURRENT_PLAN_VERSION,
-    price: { month: 1299, year: 12999 },
-    scansPerMonth: 250,
+    price: { month: 799, year: 7999 },
+    scansPerMonth: 500,
     maxUsers: 5,
     storageMb: 10240,
     assistantPerMonth: 30,
@@ -82,8 +82,8 @@ export const PLANS: Record<PlanId, PlanVersion> = {
   business: {
     id: "business",
     version: CURRENT_PLAN_VERSION,
-    price: { month: 3499, year: 34999 },
-    scansPerMonth: 1000,
+    price: { month: 1999, year: 19999 },
+    scansPerMonth: 2000,
     maxUsers: 10,
     storageMb: 40960,
     assistantPerMonth: 100,
@@ -108,7 +108,7 @@ export function isPaidPlan(id: PlanId) {
   return PLANS[id].price.month > 0;
 }
 
-/** Monthly equivalent of the yearly price, in cents, rounded to the nearest cent (3999 → 333, 34999 → 2917). */
+/** Monthly equivalent of the yearly price, in cents, rounded to the nearest cent (3999 → 333, 19999 → 1667). */
 export function yearlyMonthlyEquivalent(id: PlanId) {
   return Math.round(PLANS[id].price.year / 12);
 }
@@ -152,6 +152,7 @@ export const CREDIT_PACKS = [
 /**
  * Competitor benchmark — digital scan volumes and list prices only, in USD (the competitor's own currency).
  * Not shown on the site since Scontrivo prices moved to euros (no like-for-like currency comparison).
+ * Rows are the competitor tier closest to each Scontrivo plan; since the 2026-12 grid Scontrivo includes twice the scans.
  * Source checked on the date below; re-check the canonical page before any campaign.
  */
 export const COMPETITOR_BENCHMARK = {
