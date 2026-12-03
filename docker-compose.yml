@@ -1,0 +1,125 @@
+# Production stack for a single OVHcloud VPS. See docs/DEPLOY_OVH.md.
+#   docker compose up -d --build     # first install and every update (migrations run automatically)
+name: smart-expenses
+
+x-app-env: &app-env
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    DATABASE_URL: postgresql://${POSTGRES_USER:-smart}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-smart_expenses}
+    REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379
+    STORAGE_LOCAL_DIR: /data/storage
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-smart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-smart_expenses}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      retries: 10
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}", "--maxmemory-policy", "noeviction"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
+      interval: 10s
+      retries: 10
+    networks: [internal]
+
+  migrate:
+    build: { context: ., target: worker }
+    image: smart-expenses-worker:latest
+    <<: *app-env
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"] # no pnpm at runtime: corepack would try to download it, and this service has no internet access
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+    networks: [internal]
+
+  web:
+    build: { context: ., target: web }
+    image: smart-expenses-web:latest
+    restart: unless-stopped
+    <<: *app-env
+    volumes: [documents:/data/storage]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    networks: [internal, edge]
+
+  worker:
+    image: smart-expenses-worker:latest
+    restart: unless-stopped
+    <<: *app-env
+    volumes: [documents:/data/storage]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    networks: [internal, edge] # edge: outbound access to the AI provider (Mistral AI) and ECB rates
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    networks: [edge]
+
+  backup:
+    build: ./docker/backup
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-smart}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-smart_expenses}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?set BACKUP_PASSPHRASE}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      BACKUP_CRON: ${BACKUP_CRON:-15 3 * * *}
+      RCLONE_REMOTE: ${RCLONE_REMOTE:-}
+    volumes:
+      - documents:/data/storage:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+      - ./docker/backup/rclone:/config/rclone:ro
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [internal, edge]
+
+  # Optional antivirus scanning of uploads:
+  #   docker compose --profile antivirus up -d   and set CLAMAV_HOST=clamav in .env
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    profiles: [antivirus]
+    volumes: [clamdb:/var/lib/clamav]
+    networks: [internal, edge]
+
+volumes:
+  pgdata:
+  redisdata:
+  documents:
+  caddy_data:
+  caddy_config:
+  clamdb:
+
+networks:
+  internal: { internal: true }
+  edge: {}

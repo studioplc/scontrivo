@@ -1,26 +1,116 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Brand tokens (customise here: name/logo live in src/lib/brand.ts) ───────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --brand: #6558f5;          /* Electric */
+  --brand-fg: #ffffff;
+  --brand-soft: #efedff;
+  --ink: #111827;            /* Midnight */
+  --success: #10b981;        /* Vert émeraude */
+  --success-soft: #e7f8f1;
+  --danger: #f43f5e;         /* Rouge corail */
+  --danger-soft: #fdebef;
+  --warning: #f59e0b;
+  --warning-soft: #fef5e6;
+
+  --bg: #f8fafc;             /* Cloud */
+  --surface: #ffffff;
+  --surface-2: #f3f5f9;
+  --border: #e6e9ef;
+  --border-strong: #d5dae3;
+  --fg: #101828;
+  --fg-muted: #64748b;       /* Slate */
+  --fg-subtle: #94a3b8;
+  --ring: color-mix(in oklab, var(--brand) 45%, transparent);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.18), 0 2px 6px rgb(16 24 40 / 0.06);
+
+  --chart-1: #6558f5;
+  --chart-2: #10b981;
+  --chart-3: #f59e0b;
+  --chart-4: #0ea5e9;
+  --chart-5: #f43f5e;
+  --chart-6: #8b5cf6;
+  --chart-7: #14b8a6;
+  --chart-8: #64748b;
+  color-scheme: light;
+}
+
+.dark {
+  --brand: #8c80ff;          /* Lavender on dark */
+  --brand-fg: #111827;       /* Midnight text on Lavender: white would fail WCAG AA */
+  --brand-soft: #1f1d47;
+  --success: #34d399;
+  --success-soft: #0c2a22;
+  --danger: #fb7185;
+  --danger-soft: #35141d;
+  --warning: #fbbf24;
+  --warning-soft: #33260b;
+
+  --bg: #0a0e17;
+  --surface: #101622;
+  --surface-2: #161d2b;
+  --border: #1f2737;
+  --border-strong: #2b3547;
+  --fg: #eef1f7;
+  --fg-muted: #94a0b5;
+  --fg-subtle: #64708a;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --chart-8: #94a3b8;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-ink: var(--ink);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html { -webkit-tap-highlight-color: transparent; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
 }
+.tabular, .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+::selection { background: color-mix(in oklab, var(--brand) 25%, transparent); }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 0%, color-mix(in oklab, var(--surface-2) 40%, var(--surface)) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: 8px;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.scrollbar-none { scrollbar-width: none; }

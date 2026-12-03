@@ -1,0 +1,5 @@
+{
+  "_comment": "Traditional Chinese — skeleton. Missing keys fall back to French, then English.",
+  "nav": { "dashboard": "總覽", "inbox": "收件匣", "expenses": "所有開支", "receipts": "收據", "reports": "報銷單", "analytics": "分析", "suppliers": "供應商", "settings": "設定" },
+  "settings": { "title": "設定" }
+}

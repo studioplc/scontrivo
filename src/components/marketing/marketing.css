@@ -1,0 +1,35 @@
+/* Public-site motion. Every animation is opt-in via prefers-reduced-motion: no-preference;
+   the static (reduced-motion) state is always the final, fully readable state. */
+
+.sv-scanline, .sv-status { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sv-reveal { animation: sv-reveal 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--sv-delay, 0s) backwards; }
+  .sv-pop { animation: sv-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--sv-delay, 0s) backwards; }
+  .sv-rise { animation: sv-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--sv-delay, 0s) backwards; }
+  .sv-scanline { animation: sv-scan 1.5s ease-in-out var(--sv-delay, 0.5s) 2 both; }
+  .sv-status { animation: sv-status 2.4s ease var(--sv-delay, 0.3s) both; }
+  .sv-flash { animation: sv-flash 1.6s ease var(--sv-delay, 0s) both; }
+  .sv-draw { stroke-dasharray: 1; stroke-dashoffset: 0; animation: sv-draw 0.5s ease var(--sv-delay, 0s) backwards; }
+}
+
+@keyframes sv-reveal { from { opacity: 0; transform: translateY(10px); } }
+@keyframes sv-pop { from { opacity: 0; transform: scale(0.6); } }
+@keyframes sv-rise { from { opacity: 0; transform: translateY(40px) scale(0.96); } }
+@keyframes sv-scan {
+  0% { opacity: 0; top: 8%; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; top: 88%; }
+}
+@keyframes sv-status {
+  0% { opacity: 0; transform: translateY(6px); }
+  12%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes sv-flash {
+  0% { background-color: rgba(140, 128, 255, 0); }
+  30% { background-color: rgba(140, 128, 255, 0.22); }
+  100% { background-color: rgba(140, 128, 255, 0.08); }
+}
+@keyframes sv-draw { from { stroke-dashoffset: 1; } }

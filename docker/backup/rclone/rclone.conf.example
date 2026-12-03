@@ -1,0 +1,11 @@
+# Copy to rclone.conf and set RCLONE_REMOTE=ovh-s3:<bucket> in .env for off-site backups.
+# OVHcloud Object Storage (S3-compatible). Use a bucket in a different region from the VPS.
+[ovh-s3]
+type = s3
+provider = Other
+env_auth = false
+access_key_id = <access key>
+secret_access_key = <secret key>
+endpoint = https://s3.gra.io.cloud.ovh.net
+region = gra
+acl = private

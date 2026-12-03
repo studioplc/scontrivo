@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Scontrivo
 
-## Getting Started
+**Capture anything. Understand everything. Organize automatically.**
 
-First, run the development server:
+A self-hosted web app (installable PWA) to capture receipts and invoices, extract them with AI (Claude or Mistral, chosen per organisation), convert currencies (HKD base by default), classify, detect duplicates, build expense reports and analyse spending.
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| App | Next.js 16 (App Router, server actions), React 19, TypeScript |
+| UI | Tailwind CSS v4 design tokens, Radix primitives, Lucide, Motion, Recharts, cmdk |
+| Data | PostgreSQL 17 + Prisma 7 (UUIDv7 ids, `Decimal` money — never floats) |
+| Jobs | Redis + BullMQ, separate worker process (`src/worker`) |
+| Auth | Better Auth (email/password, TOTP 2FA, rate limiting) + role-based permissions per organisation |
+| AI | Anthropic Claude or Mistral AI, chosen per organisation (provider interface in `src/server/ai/provider.ts`) |
+| Files | Local volume or S3-compatible (OVHcloud Object Storage) via `src/server/storage` |
+| Deploy | Docker Compose: Caddy (auto-HTTPS) · web · worker · Postgres · Redis · encrypted backups · optional ClamAV |
+
+## Local development
+
+Requirements: Node 24, pnpm 12, Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env            # then fill BETTER_AUTH_SECRET and ENCRYPTION_KEY (openssl rand -base64 32)
+docker compose -f docker-compose.dev.yml up -d
+pnpm install
+pnpm db:migrate
+pnpm dev                        # http://localhost:3000
+pnpm worker:dev                 # second terminal: AI extraction, FX refresh
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Optional demo data (≥150 expenses over 12 months, 6 currencies, reports in every state). It refuses to run with `NODE_ENV=production` and only touches the demo organisation:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm db:seed:demo
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Sign in as `owner@demo.test` (other roles: `finance@`, `approver@`, `employee@demo.test`); the test password is in `.env.example`.
 
-## Learn More
+To analyse receipts, choose a provider and add its key in **Settings → AI** (or set `ANTHROPIC_API_KEY` / `MISTRAL_API_KEY` server-wide).
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | |
+|---|---|
+| `pnpm dev` / `pnpm build` / `pnpm start` | Web app |
+| `pnpm worker:dev` / `pnpm worker` | Background worker |
+| `pnpm db:migrate` / `pnpm db:deploy` | Create / apply migrations |
+| `pnpm typecheck` · `pnpm lint` · `pnpm test` · `pnpm test:e2e` | Quality gates |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Layout
 
-## Deploy on Vercel
+```
+src/app/(auth)       login, signup, 2FA            src/server/ai          AI extraction, checks, usage
+src/app/(app)        dashboard, inbox, expenses…   src/server/documents   ingest, sniffing, images, antivirus
+src/app/api          route handlers                src/server/expenses    service, rules, duplicates, queries
+src/components       UI (ui/, shell/, charts/…)    src/server/reports     workflow, PDF/XLSX
+src/worker           BullMQ workers
+prisma/              schema + migrations           docker/                Caddyfile, backup image
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Documentation
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [Deploying on an OVHcloud VPS](docs/DEPLOY_OVH.md) — install, update, rollback, backups, restore
+- [Storage](docs/STORAGE.md) — local vs S3-compatible
+- [Security & data processing](docs/SECURITY.md) — what is sent to the AI provider, secrets, permissions
+
+## Status and limits
+
+- Live AI provider calls (Claude, Mistral) are implemented but have **not been exercised against the real services** in this repository's test runs; verify them with your own credentials before relying on them.
+- Accounting software (QuickBooks, Xero, Sage, Odoo) is **not** integrated; exports (CSV/XLSX/JSON/PDF/ZIP) are the supported path.
+- PDFs generated by the app use standard fonts: Chinese characters are not rendered in generated PDFs yet.
+- Archiving here is operational record-keeping, not a certified legal archive.

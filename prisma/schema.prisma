@@ -1,0 +1,1237 @@
+// Scontrivo — PostgreSQL data model
+// Conventions:
+//  - Every tenant-owned row carries organizationId and is always queried through it (see src/server/tenancy.ts).
+//  - Money is stored as DECIMAL, never float. Amounts: Decimal(18,4). Exchange rates: Decimal(24,10).
+//  - IDs are UUIDv7 (time-ordered, index friendly).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────
+// Authentication (Better Auth core + two-factor plugin tables)
+// ─────────────────────────────────────────────────────────────
+
+model User {
+  id               String    @id @default(uuid(7))
+  name             String
+  email            String    @unique
+  emailVerified    Boolean   @default(false)
+  image            String?
+  twoFactorEnabled Boolean?  @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  sessions          Session[]
+  accounts          Account[]
+  twoFactors        TwoFactor[]
+  memberships       OrganizationMember[]
+  settings          UserSettings?
+  expenses          Expense[]            @relation("ExpenseOwner")
+  documents         Document[]           @relation("DocumentUploader")
+  reports           ExpenseReport[]      @relation("ReportOwner")
+  approvedReports   ExpenseReport[]      @relation("ReportApprover")
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  comments          ExpenseComment[]
+  integrations      Integration[]
+  savedFilters      SavedFilter[]
+  assistantMessages AssistantMessage[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(uuid(7))
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeOrganizationId String?
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(uuid(7))
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(uuid(7))
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model TwoFactor {
+  id          String @id @default(uuid(7))
+  secret      String
+  backupCodes String
+  verified    Boolean?  @default(true)
+  failedVerificationCount Int? @default(0)
+  lockedUntil DateTime?
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("twoFactor")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Organizations, membership, roles
+// ─────────────────────────────────────────────────────────────
+
+enum Role {
+  OWNER
+  ADMINISTRATOR
+  FINANCE_MANAGER
+  ACCOUNTANT
+  APPROVER
+  EMPLOYEE
+  READ_ONLY
+}
+
+model Organization {
+  id           String   @id @default(uuid(7))
+  name         String
+  slug         String   @unique
+  logoUrl      String?
+  address      String?
+  country      String?  @db.Char(2)
+  companyId    String?
+  taxInfo      String?
+  baseCurrency String   @default("HKD") @db.Char(3)
+  timezone     String   @default("Asia/Hong_Kong")
+  fiscalYearStartMonth Int @default(4) // HK fiscal year commonly starts in April
+  isDemo       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  members        OrganizationMember[]
+  invitations    Invitation[]
+  settings       OrganizationSettings?
+  expenses       Expense[]
+  documents      Document[]
+  merchants      Merchant[]
+  categories     Category[]
+  rules          ClassificationRule[]
+  projects       Project[]
+  costCenters    CostCenter[]
+  tags           Tag[]
+  paymentMethods PaymentMethod[]
+  reports        ExpenseReport[]
+  subscriptions  Subscription[]
+  budgets        Budget[]
+  integrations   Integration[]
+  aiJobs         AIProcessingJob[]
+  aiUsage        AIUsageLog[]
+  syncJobs       SynchronizationJob[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  savedFilters   SavedFilter[]
+  exportTemplates ExportTemplate[]
+  driveFiles     GoogleDriveFile[]
+  gmailMessages  GmailMessage[]
+  duplicates     DuplicateCandidate[]
+  reimbursements Reimbursement[]
+  backups        BackupRecord[]
+  billingCustomer     BillingCustomer?
+  billingSubscription BillingSubscription?
+  usageEvents         UsageEvent[]
+  usageCounters       UsageCounter[]
+  billingInvoices     BillingInvoice[]
+}
+
+model OrganizationMember {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           Role         @default(EMPLOYEE)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model Invitation {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           Role         @default(EMPLOYEE)
+  tokenHash      String       @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  invitedById    String
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+}
+
+model UserSettings {
+  userId        String  @id
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  locale        String  @default("fr")
+  timezone      String  @default("Asia/Hong_Kong")
+  theme         String  @default("system") // light | dark | system
+  activeOrganizationId String?
+  notifyInApp   Boolean @default(true)
+  notifyEmail   Boolean @default(false)
+  notifyPush    Boolean @default(false)
+  expenseColumns Json?
+}
+
+model OrganizationSettings {
+  organizationId     String       @id
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // AI
+  aiEnabled          Boolean @default(true)
+  aiAutoAnalyze      Boolean @default(true)
+  aiModel            String  @default("claude-opus-5-5")
+  aiApiKeyEncrypted  String?           // AES-256-GCM, never returned to the browser
+  aiApiKeyLast4      String?
+  aiReviewThreshold  Decimal @default(0.85) @db.Decimal(4, 3)
+  aiMonthlyBudgetUsd Decimal @default(50) @db.Decimal(12, 2)
+  aiConsentAcceptedAt DateTime?
+  aiConsentProvider   String?          // provider the consent was given for ("anthropic" | "mistral"); switching provider requires a new consent
+  // The AI provider is derived from aiModel (see src/server/ai/pricing.ts). One encrypted key per provider,
+  // so switching back and forth never loses a key. aiApiKey* = Anthropic key (kept for compatibility).
+  aiMistralKeyEncrypted String?        // AES-256-GCM, never returned to the browser
+  aiMistralKeyLast4     String?
+  // Currency
+  favoriteCurrencies String[] @default(["HKD", "USD", "EUR", "CNY"])
+  fxProvider         String   @default("frankfurter")
+  fxApiKeyEncrypted  String?
+  fxConversionPolicy String   @default("transaction_date") // transaction_date | manual | bank_debit
+  // Documents
+  maxUploadMb        Int      @default(25)
+  retentionYears     Int      @default(7)
+  // Drive
+  driveFolderTemplate String  @default("{year}/{month_num}-{month_name}/{category}")
+  driveFileTemplate   String  @default("{date}_{merchant}_{currency}-{amount}_{ref}")
+  driveCopyOptimized  Boolean @default(false)
+  // Reimbursement & export
+  reimbursementPolicy String?
+  exportPreferences   Json?
+  updatedAt           DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────────────────────
+// Reference data: categories, merchants, projects…
+// ─────────────────────────────────────────────────────────────
+
+model Category {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  parentId       String?
+  parent         Category?    @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children       Category[]   @relation("CategoryTree")
+  name           String
+  icon           String       @default("tag")
+  color          String       @default("#64748B")
+  accountCode    String?
+  reimbursable   Boolean      @default(true)
+  taxRule        String?
+  sortOrder      Int          @default(0)
+  archived       Boolean      @default(false)
+  expenses       Expense[]    @relation("ExpenseCategory")
+  subExpenses    Expense[]    @relation("ExpenseSubcategory")
+  merchants      Merchant[]
+  rules          ClassificationRule[]
+  budgets        Budget[]
+
+  @@unique([organizationId, parentId, name])
+  @@index([organizationId])
+}
+
+model Merchant {
+  id                String       @id @default(uuid(7))
+  organizationId    String
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name              String
+  normalizedName    String
+  legalName         String?
+  country           String?      @db.Char(2)
+  address           String?
+  phone             String?
+  taxId             String?
+  website           String?
+  logoUrl           String?
+  defaultCategoryId String?
+  defaultCategory   Category?    @relation(fields: [defaultCategoryId], references: [id], onDelete: SetNull)
+  mergedIntoId      String?
+  createdAt         DateTime     @default(now())
+  aliases           MerchantAlias[]
+  expenses          Expense[]
+  subscriptions     Subscription[]
+
+  @@unique([organizationId, normalizedName])
+  @@index([organizationId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "merchant_name_trgm")
+}
+
+model MerchantAlias {
+  id         String   @id @default(uuid(7))
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  alias      String
+  normalized String
+
+  @@unique([merchantId, normalized])
+  @@index([normalized])
+}
+
+enum RuleField {
+  MERCHANT
+  MERCHANT_CONTAINS
+  GMAIL_SENDER
+  DESCRIPTION_CONTAINS
+  CURRENCY
+  AMOUNT_GT
+}
+
+model ClassificationRule {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  field          RuleField
+  value          String
+  priority       Int          @default(100)
+  isActive       Boolean      @default(true)
+  isLearned      Boolean      @default(false) // created from a manual correction
+  // actions
+  categoryId     String?
+  category       Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  projectId      String?
+  project        Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  isPersonal     Boolean?
+  tagIds         String[]     @default([])
+  timesApplied   Int          @default(0)
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, isActive])
+}
+
+model Project {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  code           String?
+  color          String       @default("#635BFF")
+  archived       Boolean      @default(false)
+  expenses       Expense[]
+  reports        ExpenseReport[]
+  rules          ClassificationRule[]
+  budgets        Budget[]
+
+  @@unique([organizationId, name])
+}
+
+model CostCenter {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  code           String?
+  expenses       Expense[]
+
+  @@unique([organizationId, name])
+}
+
+model Tag {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  color          String       @default("#64748B")
+  expenses       ExpenseTag[]
+
+  @@unique([organizationId, name])
+}
+
+model ExpenseTag {
+  expenseId String
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  tagId     String
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([expenseId, tagId])
+}
+
+model Currency {
+  code      String  @id @db.Char(3)
+  name      String
+  symbol    String
+  decimals  Int     @default(2)
+  isActive  Boolean @default(true)
+}
+
+model ExchangeRate {
+  id         String   @id @default(uuid(7))
+  base       String   @db.Char(3)
+  quote      String   @db.Char(3)
+  rate       Decimal  @db.Decimal(24, 10) // 1 base = rate quote
+  rateDate   DateTime @db.Date            // the date the rate applies to (published fixing date)
+  source     String
+  fetchedAt  DateTime @default(now())
+
+  @@unique([base, quote, rateDate, source])
+  @@index([base, quote, rateDate])
+}
+
+model PaymentMethod {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  label          String
+  type           String       // credit_card | debit_card | cash | bank_transfer | company_card | other
+  last4          String?      @db.VarChar(4) // never the full PAN
+  isCompanyPaid  Boolean      @default(false)
+  expenses       Expense[]
+
+  @@unique([organizationId, label])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Documents & extraction
+// ─────────────────────────────────────────────────────────────
+
+enum DocumentSource {
+  CAMERA
+  GALLERY
+  UPLOAD
+  GMAIL
+  EMAIL_FORWARD
+  GOOGLE_DRIVE
+  DEMO
+}
+
+enum AnalysisStatus {
+  RECEIVED
+  PROCESSING
+  NEEDS_REVIEW
+  READY
+  VALIDATED
+  DUPLICATE_SUSPECTED
+  ERROR
+}
+
+enum SyncStatus {
+  NOT_CONFIGURED
+  PENDING
+  SYNCING
+  SYNCED
+  FAILED
+  REMOTE_MISSING
+}
+
+model Document {
+  id               String         @id @default(uuid(7))
+  organizationId   String
+  organization     Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  uploadedById     String?
+  uploadedBy       User?          @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  expenseId        String?
+  expense          Expense?       @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  isPrimary        Boolean        @default(true)
+  source           DocumentSource
+  originalFilename String
+  mimeType         String
+  sizeBytes        Int
+  sha256           String         @db.Char(64)
+  perceptualHash   String?        @db.VarChar(32)
+  storageKey       String         // original, never modified
+  optimizedKey     String?        // derived, enhanced image
+  thumbnailKey     String?
+  pageCount        Int            @default(1)
+  width            Int?
+  height           Int?
+  blurScore        Float?
+  status           AnalysisStatus @default(RECEIVED)
+  driveStatus      SyncStatus     @default(NOT_CONFIGURED)
+  clientCaptureId  String?        // idempotency key from the offline queue
+  latitude         Decimal?       @db.Decimal(9, 6)
+  longitude        Decimal?       @db.Decimal(9, 6)
+  gmailMessageId   String?
+  gmailMessage     GmailMessage?  @relation(fields: [gmailMessageId], references: [id], onDelete: SetNull)
+  errorMessage     String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  pages       DocumentPage[]
+  extractions DocumentExtraction[]
+  aiJobs      AIProcessingJob[]
+  driveFiles  GoogleDriveFile[]
+  events      DocumentEvent[]
+
+  @@unique([organizationId, clientCaptureId])
+  @@index([organizationId, status])
+  @@index([organizationId, sha256])
+  @@index([organizationId, createdAt])
+  @@index([expenseId])
+}
+
+model DocumentPage {
+  id         String   @id @default(uuid(7))
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  pageNumber Int
+  imageKey   String?
+  text       String?
+
+  @@unique([documentId, pageNumber])
+}
+
+model DocumentEvent {
+  id         String   @id @default(uuid(7))
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  type       String
+  message    String?
+  data       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([documentId, createdAt])
+}
+
+model DocumentExtraction {
+  id           String   @id @default(uuid(7))
+  documentId   String
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  provider     String   // anthropic | manual | cache
+  model        String?
+  promptVersion String
+  rawJson      Json     // as returned, after schema validation — immutable
+  overallConfidence Decimal? @db.Decimal(4, 3)
+  checks       Json     // deterministic checks (arithmetic, currency…) results
+  warnings     String[] @default([])
+  reviewRequired Boolean @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([documentId, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Expenses
+// ─────────────────────────────────────────────────────────────
+
+enum ReimbursementStatus {
+  NOT_REIMBURSABLE  // paid directly by company, or personal
+  PENDING
+  IN_REPORT
+  APPROVED
+  PARTIALLY_PAID
+  PAID
+  REJECTED
+}
+
+enum ConversionMode {
+  AUTO_HISTORICAL
+  MANUAL_RATE
+  BANK_DEBIT
+  SAME_CURRENCY
+}
+
+model Expense {
+  id               String         @id @default(uuid(7))
+  number           Int            // human-readable EXP-000123, unique per org
+  organizationId   String
+  organization     Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ownerId          String
+  owner            User           @relation("ExpenseOwner", fields: [ownerId], references: [id])
+  status           AnalysisStatus @default(NEEDS_REVIEW)
+  documentType     String?        // receipt | invoice | hotel_folio | flight_ticket …
+  merchantId       String?
+  merchant         Merchant?      @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  merchantName     String?        // as shown on receipt
+  invoiceNumber    String?
+  receiptNumber    String?
+  description      String?
+  transactionDate  DateTime       @db.Date
+  transactionTime  String?        @db.VarChar(5)
+  dueDate          DateTime?      @db.Date
+  country          String?        @db.Char(2)
+  language         String?        @db.VarChar(10)
+
+  // Money — original currency
+  currency         String         @db.Char(3)
+  subtotal         Decimal?       @db.Decimal(18, 4)
+  taxTotal         Decimal?       @db.Decimal(18, 4)
+  serviceCharge    Decimal?       @db.Decimal(18, 4)
+  tip              Decimal?       @db.Decimal(18, 4)
+  discount         Decimal?       @db.Decimal(18, 4)
+  total            Decimal        @db.Decimal(18, 4)
+  taxBreakdown     Json?
+
+  // Conversion — frozen at validation time
+  baseCurrency     String         @db.Char(3)
+  baseAmount       Decimal        @db.Decimal(18, 4)
+  fxRate           Decimal?       @db.Decimal(24, 10)
+  fxRateDate       DateTime?      @db.Date
+  fxSource         String?
+  conversionMode   ConversionMode @default(AUTO_HISTORICAL)
+  bankDebitAmount  Decimal?       @db.Decimal(18, 4)
+  bankFees         Decimal?       @db.Decimal(18, 4)
+  fxLocked         Boolean        @default(false)
+
+  paymentMethodId  String?
+  paymentMethod    PaymentMethod? @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+  paymentType      String?
+  cardLast4        String?        @db.VarChar(4)
+
+  categoryId       String?
+  category         Category?      @relation("ExpenseCategory", fields: [categoryId], references: [id], onDelete: SetNull)
+  subcategoryId    String?
+  subcategory      Category?      @relation("ExpenseSubcategory", fields: [subcategoryId], references: [id], onDelete: SetNull)
+  classificationSource String?    // rule | learned | ai | manual
+  projectId        String?
+  project          Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  costCenterId     String?
+  costCenter       CostCenter?    @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+  accountCode      String?
+  isPersonal       Boolean        @default(false)
+  isCompanyPaid    Boolean        @default(false)
+  reimbursementStatus ReimbursementStatus @default(PENDING)
+  reimbursedAmount Decimal        @default(0) @db.Decimal(18, 4)
+  notes            String?
+  validatedAt      DateTime?
+  validatedById    String?
+  manualOverrides  String[]       @default([]) // field names the user corrected — never overwritten by AI
+  searchText       String?        // denormalized for full-text search
+  isDemo           Boolean        @default(false)
+  deletedAt        DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  documents     Document[]
+  lineItems     ExpenseLineItem[]
+  tags          ExpenseTag[]
+  reportItems   ExpenseReportItem[]
+  comments      ExpenseComment[]
+  revisions     ExpenseRevision[]
+  subscriptionId String?
+  subscription  Subscription?    @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, number])
+  @@index([organizationId, transactionDate])
+  @@index([organizationId, status])
+  @@index([organizationId, merchantId])
+  @@index([organizationId, categoryId])
+  @@index([organizationId, reimbursementStatus])
+  @@index([organizationId, invoiceNumber])
+  @@index([organizationId, ownerId])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "expense_searchtext_trgm")
+  @@index([merchantName(ops: raw("gin_trgm_ops"))], type: Gin, map: "expense_merchantname_trgm")
+  @@index([invoiceNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "expense_invoicenumber_trgm")
+}
+
+model ExpenseLineItem {
+  id          String  @id @default(uuid(7))
+  expenseId   String
+  expense     Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  position    Int
+  description String
+  quantity    Decimal? @db.Decimal(14, 4)
+  unitPrice   Decimal? @db.Decimal(18, 4)
+  amount      Decimal? @db.Decimal(18, 4)
+  taxRate     Decimal? @db.Decimal(7, 4)
+
+  @@index([expenseId])
+  @@index([description(ops: raw("gin_trgm_ops"))], type: Gin, map: "lineitem_description_trgm")
+}
+
+model ExpenseRevision {
+  id        String   @id @default(uuid(7))
+  expenseId String
+  expense   Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  userId    String?
+  source    String   // ai | user | rule | system
+  changes   Json     // { field: { from, to } }
+  createdAt DateTime @default(now())
+
+  @@index([expenseId, createdAt])
+}
+
+model ExpenseComment {
+  id        String   @id @default(uuid(7))
+  expenseId String
+  expense   Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([expenseId])
+}
+
+enum DuplicateKind {
+  EXACT
+  PROBABLE
+  SIMILAR
+}
+
+enum DuplicateResolution {
+  OPEN
+  CONFIRMED_DUPLICATE
+  KEPT_BOTH
+  MERGED
+}
+
+model DuplicateCandidate {
+  id             String              @id @default(uuid(7))
+  organizationId String
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  expenseAId     String
+  expenseBId     String
+  kind           DuplicateKind
+  score          Decimal             @db.Decimal(4, 3)
+  reasons        String[]
+  resolution     DuplicateResolution @default(OPEN)
+  resolvedById   String?
+  resolvedAt     DateTime?
+  createdAt      DateTime            @default(now())
+
+  @@unique([expenseAId, expenseBId])
+  @@index([organizationId, resolution])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Expense reports & reimbursement
+// ─────────────────────────────────────────────────────────────
+
+enum ReportStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  PAID
+}
+
+model ExpenseReport {
+  id             String       @id @default(uuid(7))
+  number         Int
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ownerId        String
+  owner          User         @relation("ReportOwner", fields: [ownerId], references: [id])
+  approverId     String?
+  approver       User?        @relation("ReportApprover", fields: [approverId], references: [id])
+  projectId      String?
+  project        Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  title          String
+  periodStart    DateTime?    @db.Date
+  periodEnd      DateTime?    @db.Date
+  currency       String       @db.Char(3)
+  total          Decimal      @default(0) @db.Decimal(18, 4)
+  reimbursable   Decimal      @default(0) @db.Decimal(18, 4)
+  paidAmount     Decimal      @default(0) @db.Decimal(18, 4)
+  status         ReportStatus @default(DRAFT)
+  comments       String?
+  rejectionReason String?
+  submittedAt    DateTime?
+  approvedAt     DateTime?
+  paidAt         DateTime?
+  driveStatus    SyncStatus   @default(NOT_CONFIGURED)
+  isDemo         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  items          ExpenseReportItem[]
+  reimbursements Reimbursement[]
+  history        ReportEvent[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status])
+}
+
+model ExpenseReportItem {
+  id        String        @id @default(uuid(7))
+  reportId  String
+  report    ExpenseReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  expenseId String
+  expense   Expense       @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  addedAt   DateTime      @default(now())
+
+  @@unique([reportId, expenseId])
+  @@index([expenseId])
+}
+
+model ReportEvent {
+  id        String        @id @default(uuid(7))
+  reportId  String
+  report    ExpenseReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  userId    String?
+  fromStatus ReportStatus?
+  toStatus  ReportStatus
+  note      String?
+  createdAt DateTime      @default(now())
+
+  @@index([reportId])
+}
+
+model Reimbursement {
+  id             String        @id @default(uuid(7))
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  reportId       String
+  report         ExpenseReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  amount         Decimal       @db.Decimal(18, 4)
+  currency       String        @db.Char(3)
+  paidAt         DateTime      @db.Date
+  reference      String?
+  recordedById   String
+  createdAt      DateTime      @default(now())
+
+  @@index([reportId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Subscriptions & budgets
+// ─────────────────────────────────────────────────────────────
+
+enum SubscriptionStatus {
+  DETECTED   // AI/heuristic suggestion — to confirm
+  CONFIRMED
+  DISMISSED
+  CANCELLED
+}
+
+model Subscription {
+  id             String             @id @default(uuid(7))
+  organizationId String
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  merchantId     String
+  merchant       Merchant           @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  frequency      String             // monthly | yearly | weekly | quarterly
+  currency       String             @db.Char(3)
+  lastAmount     Decimal            @db.Decimal(18, 4)
+  monthlyBase    Decimal            @db.Decimal(18, 4)
+  nextExpectedAt DateTime?          @db.Date
+  status         SubscriptionStatus @default(DETECTED)
+  priceHistory   Json?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  expenses       Expense[]
+
+  @@unique([organizationId, merchantId])
+}
+
+model Budget {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  categoryId     String?
+  category       Category?    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  projectId      String?
+  project        Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  period         String       @default("monthly") // monthly | quarterly | yearly
+  amount         Decimal      @db.Decimal(18, 4)
+  currency       String       @db.Char(3)
+  alertAtPercent Int          @default(80)
+  createdAt      DateTime     @default(now())
+}
+
+// ─────────────────────────────────────────────────────────────
+// Integrations (Google Drive, Gmail, future accounting tools)
+// ─────────────────────────────────────────────────────────────
+
+enum IntegrationType {
+  GOOGLE_DRIVE
+  GMAIL
+  QUICKBOOKS
+  XERO
+}
+
+enum IntegrationStatus {
+  CONNECTED
+  ERROR
+  DISCONNECTED
+}
+
+model Integration {
+  id             String            @id @default(uuid(7))
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           IntegrationType
+  status         IntegrationStatus @default(CONNECTED)
+  accountEmail   String?
+  config         Json              // drive: rootFolderId, autoSync… gmail: labels, senders, keywords…
+  lastSyncAt     DateTime?
+  lastError      String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  credential     IntegrationCredential?
+  syncJobs       SynchronizationJob[]
+
+  @@unique([organizationId, userId, type])
+}
+
+model IntegrationCredential {
+  integrationId         String      @id
+  integration           Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  accessTokenEncrypted  String
+  refreshTokenEncrypted String?
+  expiresAt             DateTime?
+  scopes                String[]
+  updatedAt             DateTime    @updatedAt
+}
+
+model GoogleDriveFile {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  documentId     String?
+  document       Document?    @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  reportId       String?
+  driveFileId    String
+  driveFolderId  String?
+  name           String
+  webViewLink    String?
+  variant        String       @default("original") // original | optimized | report
+  md5Checksum    String?
+  lastCheckedAt  DateTime?
+  remoteMissing  Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, driveFileId])
+  @@index([documentId])
+}
+
+model GmailMessage {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  integrationId  String
+  gmailId        String
+  threadId       String?
+  fromAddress    String?
+  subject        String?
+  receivedAt     DateTime?
+  classification String?      // invoice | receipt | order_confirmation | refund | marketing | other
+  processedAt    DateTime     @default(now())
+  status         String       @default("imported") // imported | skipped | error
+  note           String?
+  documents      Document[]
+
+  @@unique([organizationId, gmailId])
+  @@index([fromAddress(ops: raw("gin_trgm_ops"))], type: Gin, map: "gmail_from_trgm")
+}
+
+model SynchronizationJob {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  integrationId  String?
+  integration    Integration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  kind           String       // drive_upload | drive_verify | gmail_fetch | fx_refresh
+  targetId       String?
+  status         String       @default("queued") // queued | running | succeeded | failed
+  attempts       Int          @default(0)
+  error          String?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// AI processing & usage
+// ─────────────────────────────────────────────────────────────
+
+model AIProcessingJob {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  documentId     String
+  document       Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  status         String       @default("queued") // queued | running | succeeded | failed | skipped
+  progress       Int          @default(0)
+  attempts       Int          @default(0)
+  error          String?
+  errorHistory   Json?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, status])
+  @@index([documentId])
+}
+
+model AIUsageLog {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  purpose        String       // extraction | assistant | insights
+  model          String
+  documentId     String?
+  inputTokens    Int          @default(0)
+  outputTokens   Int          @default(0)
+  cacheReadTokens Int         @default(0)
+  costUsd        Decimal      @default(0) @db.Decimal(12, 6)
+  success        Boolean      @default(true)
+  error          String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model ExtractionCache {
+  sha256        String   @id @db.Char(64)
+  promptVersion String
+  model         String
+  rawJson       Json
+  createdAt     DateTime @default(now())
+}
+
+model AssistantMessage {
+  id             String   @id @default(uuid(7))
+  organizationId String
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String
+  role           String
+  content        Json
+  createdAt      DateTime @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([userId, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Notifications, audit, saved filters, exports, backups
+// ─────────────────────────────────────────────────────────────
+
+model Notification {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           String
+  title          String
+  body           String?
+  href           String?
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([userId, readAt])
+}
+
+model AuditLog {
+  id             String        @id @default(uuid(7))
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action         String
+  entityType     String?
+  entityId       String?
+  metadata       Json?
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime      @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([entityType, entityId])
+  @@index([organizationId, action])
+}
+
+model SavedFilter {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  query          Json
+  createdAt      DateTime     @default(now())
+}
+
+model ExportTemplate {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  format         String       // csv | xlsx | json
+  columns        String[]
+  createdAt      DateTime     @default(now())
+}
+
+model BackupRecord {
+  id             String        @id @default(uuid(7))
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  kind           String        // database | documents | full
+  status         String
+  location       String?
+  sizeBytes      BigInt?
+  sha256         String?
+  startedAt      DateTime      @default(now())
+  finishedAt     DateTime?
+  error          String?
+}
+
+// ─────────────────────────────────────────────────────────────
+// Billing (Scontrivo plans). Plans / versions / prices live in code (src/lib/plans.ts);
+// provider price IDs are server-side env (src/server/billing/prices.ts). Not to be confused with
+// `Subscription` above (detected recurring merchant charges).
+// ─────────────────────────────────────────────────────────────
+
+model BillingCustomer {
+  organizationId     String       @id
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  provider           String       @default("stripe")
+  providerCustomerId String       @unique
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+}
+
+/// One row per organization (the current subscription). No row = Free plan.
+model BillingSubscription {
+  id                     String       @id @default(uuid(7))
+  organizationId         String       @unique
+  organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  provider               String       // stripe | manual
+  providerSubscriptionId String?      @unique
+  planId                 String       // free | starter | pro | business
+  planVersion            String
+  interval               String       // month | year
+  status                 String       // active | trialing | past_due | canceled | incomplete | incomplete_expired | unpaid | paused
+  currentPeriodStart     DateTime
+  currentPeriodEnd       DateTime
+  cancelAtPeriodEnd      Boolean      @default(false)
+  canceledAt             DateTime?
+  pendingPlanId          String?      // downgrade scheduled at the next renewal
+  pendingInterval        String?
+  pendingChangeAt        DateTime?
+  lastCheckoutSessionId  String?
+  lastEventAt            DateTime?    // provider event timestamp of the last applied event (ordering)
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+}
+
+/// Append-only usage ledger. status: reserved → committed | released.
+model UsageEvent {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  kind           String       // scan | assistant
+  quantity       Int
+  status         String       // reserved | committed | released
+  enforced       Boolean      @default(true) // false = own API key / billing not enforced (logged only)
+  documentId     String?
+  aiJobId        String?
+  idempotencyKey String       @unique
+  periodStart    DateTime
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId, kind, periodStart])
+}
+
+/// Per-org, per-kind, per-monthly-cycle counter used for the atomic reservation
+/// (conditional UPDATE … WHERE used + n <= limit).
+model UsageCounter {
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  kind           String
+  periodStart    DateTime
+  periodEnd      DateTime
+  used           Int          @default(0)
+  alert80At      DateTime?
+  alert100At     DateTime?
+  updatedAt      DateTime     @updatedAt
+
+  @@id([organizationId, kind, periodStart])
+}
+
+model BillingWebhookEvent {
+  id          String    @id // provider event id (dedupe)
+  provider    String    @default("stripe")
+  type        String
+  createdAt   DateTime  // provider event creation time
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  attempts    Int       @default(0)
+  error       String?
+}
+
+model BillingInvoice {
+  id                     String       @id @default(uuid(7))
+  organizationId         String
+  organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  provider               String       @default("stripe")
+  providerInvoiceId      String       @unique
+  providerSubscriptionId String?
+  number                 String?
+  status                 String?      // draft | open | paid | uncollectible | void
+  currency               String
+  amountDue              Int          // minor units
+  amountPaid             Int
+  total                  Int
+  hostedInvoiceUrl       String?
+  invoicePdf             String?
+  periodStart            DateTime?
+  periodEnd              DateTime?
+  issuedAt               DateTime
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+
+  @@index([organizationId, issuedAt])
+}
+
+/// Platform-wide AI configuration (single row, id "global"). Managed only by super administrators (/admin/ai).
+model PlatformSettings {
+  id                  String   @id @default("global")
+  aiEnabled           Boolean  @default(true)
+  aiAutoAnalyze       Boolean  @default(true)
+  aiModel             String   @default("mistral-large-latest")
+  aiReviewThreshold   Decimal  @default(0.85) @db.Decimal(4, 3)
+  aiMonthlyBudgetUsd  Decimal  @default(50) @db.Decimal(12, 2) // all organisations together
+  mistralKeyEncrypted String?  // AES-256-GCM, never returned to the browser; falls back to MISTRAL_API_KEY
+  mistralKeyLast4     String?
+  updatedByEmail      String?
+  updatedAt           DateTime @updatedAt
+}

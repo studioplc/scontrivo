@@ -1,0 +1,19 @@
+{
+  "nav": { "dashboard": "Dashboard", "inbox": "Inbox", "expenses": "All Expenses", "receipts": "Receipts", "reports": "Expense Reports", "analytics": "Analytics", "suppliers": "Suppliers", "settings": "Settings" },
+  "settings": {
+    "title": "Settings",
+    "description": "Manage your profile, workspace, AI, currencies and team.",
+    "groups": { "personal": "Personal", "workspace": "Workspace", "data": "Data & system" },
+    "profile": { "title": "My profile", "description": "Name, photo, language, time zone and security." },
+    "notifications": { "title": "Notifications", "description": "Choose how you are notified." },
+    "organization": { "title": "Organization", "description": "Company details, reference currency and policies." },
+    "ai": { "title": "AI", "description": "Claude model, API key, limits and usage." },
+    "currency": { "title": "Currencies", "description": "Reference currency, exchange rates and conversion policy." },
+    "categories": { "title": "Categories & rules", "description": "Categories, automatic rules, projects, tags and payment methods." },
+    "users": { "title": "Users & permissions", "description": "Invite teammates and manage roles." },
+    "storage": { "title": "Storage & backups", "description": "Disk usage, backups, exports and retention." },
+    "system": { "title": "System health", "description": "Server, database, queues and providers." },
+    "billing": { "title": "Billing", "description": "Plan, usage, invoices and payment method." }
+  },
+  "common": { "save": "Save changes", "saved": "Saved", "cancel": "Cancel", "delete": "Delete", "add": "Add", "edit": "Edit", "test": "Test connection" }
+}

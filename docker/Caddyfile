@@ -1,0 +1,25 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# Automatic HTTPS (Let's Encrypt / ZeroSSL) with auto-renewal. DNS A/AAAA records must point at the VPS.
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 35MB
+	}
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		-Server
+	}
+	reverse_proxy web:3000
+	log {
+		output stdout
+		format json
+	}
+}
+
+# Redirect www → apex (remove if unused)
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
