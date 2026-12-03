@@ -5,6 +5,7 @@
     "description": "Manage your profile, workspace, AI, currencies and team.",
     "groups": { "personal": "Personal", "workspace": "Workspace", "data": "Data & system" },
     "profile": { "title": "My profile", "description": "Name, photo, language, time zone and security." },
+    "automation": { "title": "Processing & automation", "description": "Autopilot mode, automatic validation and controls." },
     "notifications": { "title": "Notifications", "description": "Choose how you are notified." },
     "organization": { "title": "Organization", "description": "Company details, reference currency and policies." },
     "ai": { "title": "AI", "description": "Claude model, API key, limits and usage." },

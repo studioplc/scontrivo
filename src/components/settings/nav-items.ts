@@ -1,13 +1,14 @@
-import { User, Bell, Building2, Coins, Tags, Users, HardDrive, Activity, CreditCard } from "lucide-react";
+import { User, Bell, Building2, Coins, Tags, Users, HardDrive, Activity, CreditCard, Workflow } from "lucide-react";
 import type { MessageKey } from "@/i18n";
 import type { Permission } from "@/server/permissions";
 
-export type SettingsItem = { href: string; key: "profile" | "notifications" | "organization" | "ai" | "currency" | "categories" | "users" | "storage" | "system" | "billing"; icon: typeof User; group: "personal" | "workspace" | "data"; perm?: Permission };
+export type SettingsItem = { href: string; key: "profile" | "notifications" | "organization" | "automation" | "ai" | "currency" | "categories" | "users" | "storage" | "system" | "billing"; icon: typeof User; group: "personal" | "workspace" | "data"; perm?: Permission };
 
 export const SETTINGS_ITEMS: SettingsItem[] = [
   { href: "/settings/profile", key: "profile", icon: User, group: "personal" },
   { href: "/settings/notifications", key: "notifications", icon: Bell, group: "personal" },
   { href: "/settings/organization", key: "organization", icon: Building2, group: "workspace", perm: "settings:org" },
+  { href: "/settings/automation", key: "automation", icon: Workflow, group: "workspace" },
   { href: "/settings/currency", key: "currency", icon: Coins, group: "workspace" },
   { href: "/settings/categories", key: "categories", icon: Tags, group: "workspace" },
   { href: "/settings/users", key: "users", icon: Users, group: "workspace", perm: "users:manage" },

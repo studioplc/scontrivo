@@ -63,7 +63,8 @@ export async function ingestDocument(input: IngestInput) {
   if (scan && !scan.clean) throw new IngestError(`Fichier rejeté par l'antivirus (${scan.signature})`);
 
   const hash = sha256(input.buffer);
-  const exact = await db.document.findFirst({ where: { organizationId: input.orgId, sha256: hash }, select: { id: true, expenseId: true } });
+  // Exact duplicate = same file already imported: no second expense is ever created; the original stays untouched.
+  const exact = await db.document.findFirst({ where: { organizationId: input.orgId, sha256: hash }, select: { id: true, expenseId: true }, orderBy: { createdAt: "asc" } });
 
   const store = storage();
   const originalKey = keyFor(input.orgId, "originals", type.ext);
@@ -121,6 +122,8 @@ export async function ingestDocument(input: IngestInput) {
       longitude: input.longitude ?? undefined,
       gmailMessageId: input.gmailMessageId ?? null,
       status: exact ? "DUPLICATE_SUSPECTED" : "RECEIVED",
+      processingStage: exact ? "COMPLETED" : "RECEIVED",
+      duplicateOfExpenseId: exact?.expenseId ?? null,
       errorMessage: warning,
       events: {
         create: [
@@ -133,7 +136,8 @@ export async function ingestDocument(input: IngestInput) {
   });
 
   const ai = await platformAi();
-  const auto = input.autoAnalyze ?? ai.aiAutoAnalyze;
+  // Platform switch (super admin) AND organisation switch (Settings › Traitement & automatisation).
+  const auto = input.autoAnalyze ?? (ai.aiAutoAnalyze && (settings?.autoAnalyze ?? true));
   if (!input.expenseId && !exact && auto && ai.aiEnabled) {
     await enqueueExtraction(input.orgId, document.id);
   }

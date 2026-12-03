@@ -1,5 +1,5 @@
 import type { PlanId, PlanVersion } from "@/lib/plans";
-import { formatUsd, yearlyMonthlyEquivalent, yearlySavingPct } from "@/lib/plans";
+import { formatPrice, yearlyMonthlyEquivalent, yearlySavingPct } from "@/lib/plans";
 
 export const PLAN_NAME: Record<PlanId, string> = { free: "Free", starter: "Starter", pro: "Pro", business: "Business" };
 export const INTERVAL_LABEL = { month: "mensuel", year: "annuel" } as const;
@@ -20,8 +20,8 @@ export function formatMb(mb: number) {
 }
 
 export function priceLines(plan: PlanVersion, interval: "month" | "year") {
-  if (interval === "month") return { main: `${formatUsd(plan.price.month)} / mois`, sub: null as string | null };
-  return { main: `${formatUsd(plan.price.year)} / an`, sub: `soit ${formatUsd(yearlyMonthlyEquivalent(plan.id))} / mois · ${yearlySavingPct(plan.id).toLocaleString("fr-FR")} % d’économie vs mensuel` };
+  if (interval === "month") return { main: `${formatPrice(plan.price.month)} / mois`, sub: null as string | null };
+  return { main: `${formatPrice(plan.price.year)} / an`, sub: `soit ${formatPrice(yearlyMonthlyEquivalent(plan.id))} / mois · ${yearlySavingPct(plan.id).toLocaleString("fr-FR")} % d’économie vs mensuel` };
 }
 
 /** Feature lines shown before payment and in Billing — derived from plans.ts only. */

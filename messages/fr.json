@@ -5,6 +5,7 @@
     "description": "Gérez votre profil, votre espace, l'IA, les devises et l'équipe.",
     "groups": { "personal": "Personnel", "workspace": "Espace de travail", "data": "Données et système" },
     "profile": { "title": "Mon profil", "description": "Nom, photo, langue, fuseau horaire et sécurité." },
+    "automation": { "title": "Traitement & automatisation", "description": "Mode Autopilot, validation automatique et contrôles." },
     "notifications": { "title": "Notifications", "description": "Choisissez comment être notifié." },
     "organization": { "title": "Organisation", "description": "Société, devise de référence et politiques." },
     "ai": { "title": "IA", "description": "Modèle Claude, clé API, limites et consommation." },

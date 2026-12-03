@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
-import { AlertTriangle, Bot, CheckCheck, Combine, Copy, FileText, Inbox, Loader2, Mail, MoreHorizontal, RefreshCw, Scissors, Sparkles, Trash2, Camera, Upload, Image as ImageIcon, KeyRound } from "lucide-react";
+import { AlertTriangle, Bot, CircleCheck, Zap, CheckCheck, Combine, Copy, FileText, Inbox, Loader2, Mail, MoreHorizontal, RefreshCw, Scissors, Sparkles, Trash2, Camera, Upload, Image as ImageIcon, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AnalysisBadge } from "@/components/ui/status";
@@ -14,19 +14,20 @@ import { Uploader } from "./uploader";
 import { analyzeDocuments, deleteDocuments, mergeDocuments, previewDocumentDeletion, splitDocument, validateDocuments } from "@/server/inbox-actions";
 import { DeleteDialog } from "@/components/documents/delete-dialog";
 import { cn, formatDate, relativeTime } from "@/lib/utils";
-import type { AnalysisStatus, DocumentSource } from "@/generated/prisma/enums";
+import type { AnalysisStatus, DocumentSource, ValidationStatus } from "@/generated/prisma/enums";
 
 export type InboxDoc = {
   id: string; filename: string; mimeType: string; source: DocumentSource; status: AnalysisStatus; createdAt: string; hasThumb: boolean; pageCount: number;
-  warning: string | null; confidence: number | null; issues: string[]; duplicateId: string | null;
+  warning: string | null; confidence: number | null; issues: { title: string; severity: string }[]; duplicateId: string | null;
+  score: number | null; validation: ValidationStatus | null; exactDuplicateOf: string | null;
   job: { status: string; progress: number; attempts: number; error: string | null } | null;
   expense: { id: string; number: number; merchant: string | null; total: string; currency: string; baseAmount: string; baseCurrency: string; date: string; category: { name: string; color: string } | null } | null;
 };
 
-const TAB_LABELS: [string, string][] = [["all", "À traiter"], ["processing", "En cours"], ["review", "À vérifier"], ["ready", "Prêts"], ["duplicates", "Doublons"], ["errors", "Erreurs"], ["validated", "Validés"]];
+const TAB_LABELS: [string, string][] = [["attention", "Action requise"], ["processing", "En cours"], ["auto", "Traités automatiquement"], ["duplicates", "Doublons"], ["errors", "Erreurs"], ["validated", "Tous les validés"]];
 const SOURCE_ICON: Record<DocumentSource, typeof Camera> = { CAMERA: Camera, GALLERY: ImageIcon, UPLOAD: Upload, GMAIL: Mail, EMAIL_FORWARD: Mail, GOOGLE_DRIVE: Upload, DEMO: Sparkles };
 
-export function InboxView({ items, tab, counts, openUpload, aiReady, canDelete, superAdmin }: { items: InboxDoc[]; tab: string; counts: Record<string, number>; openUpload: boolean; aiReady: boolean; canDelete: boolean; superAdmin?: boolean }) {
+export function InboxView({ items, tab, counts, autoWeek, openUpload, aiReady, canDelete, superAdmin }: { items: InboxDoc[]; tab: string; counts: Record<string, number>; autoWeek: number; openUpload: boolean; aiReady: boolean; canDelete: boolean; superAdmin?: boolean }) {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
   const [pending, start] = useTransition();
@@ -61,6 +62,21 @@ export function InboxView({ items, tab, counts, openUpload, aiReady, canDelete, 
       )}
       <Uploader compact={!openUpload && items.length > 0} />
 
+      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border bg-surface p-1.5 text-center shadow-card">
+        <Link href="/inbox?tab=attention" className={cn("rounded-xl px-2 py-2.5 transition hover:bg-surface-2", counts.attention + counts.errors > 0 && "bg-warning-soft/60")}>
+          <div className="text-lg font-semibold tabular">{counts.attention + counts.errors}</div>
+          <div className="text-[11px] text-muted sm:text-xs">action{counts.attention + counts.errors > 1 ? "s" : ""} nécessaire{counts.attention + counts.errors > 1 ? "s" : ""}</div>
+        </Link>
+        <Link href="/inbox?tab=processing" className="rounded-xl px-2 py-2.5 transition hover:bg-surface-2">
+          <div className="flex items-center justify-center gap-1.5 text-lg font-semibold tabular">{counts.processing > 0 && <Loader2 className="size-3.5 animate-spin text-brand" />}{counts.processing}</div>
+          <div className="text-[11px] text-muted sm:text-xs">en cours</div>
+        </Link>
+        <Link href="/inbox?tab=auto" className="rounded-xl px-2 py-2.5 transition hover:bg-surface-2">
+          <div className="text-lg font-semibold tabular text-success">{autoWeek}</div>
+          <div className="text-[11px] text-muted sm:text-xs">traité{autoWeek > 1 ? "s" : ""} automatiquement · 7 j</div>
+        </Link>
+      </div>
+
       <div className="scrollbar-none -mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {TAB_LABELS.map(([k, label]) => (
           <Link key={k} href={`/inbox?tab=${k}`} className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition", tab === k ? "bg-fg text-bg" : "text-muted hover:bg-surface-2 hover:text-fg")}>
@@ -82,8 +98,15 @@ export function InboxView({ items, tab, counts, openUpload, aiReady, canDelete, 
         )}
       </AnimatePresence>
 
-      {items.length === 0 ? (
-        <EmptyState icon={Inbox} title={tab === "all" ? "Boîte de réception vide" : "Rien ici"} description={tab === "all" ? "Photographiez un justificatif ou déposez un PDF — les nouveaux documents arrivent ici et sont analysés automatiquement." : "Aucun document avec ce statut."}
+      {items.length === 0 && tab === "attention" ? (
+        <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+          <span className="grid size-12 place-items-center rounded-2xl bg-success-soft text-success"><CircleCheck className="size-6" /></span>
+          <p className="mt-3 font-semibold">Rien à faire</p>
+          <p className="mt-1 max-w-sm text-sm text-muted">{counts.errors > 0 ? <>Aucune vérification en attente — mais {counts.errors} document{counts.errors > 1 ? "s" : ""} en <Link href="/inbox?tab=errors" className="font-medium text-brand">erreur</Link>.</> : counts.processing > 0 ? `${counts.processing} justificatif${counts.processing > 1 ? "s" : ""} en cours de traitement. Vous serez prévenu uniquement si une action est nécessaire.` : "Tous vos justificatifs ont été traités. Photographiez le suivant, on s’occupe du reste."}</p>
+          <div className="mt-4 flex gap-2"><Button asChild><Link href="/capture"><Camera />Capturer</Link></Button><Button asChild variant="secondary"><Link href="/inbox?upload=1"><Upload />Importer</Link></Button></div>
+        </div>
+      ) : items.length === 0 ? (
+        <EmptyState icon={Inbox} title="Rien ici" description={tab === "processing" ? "Aucun justificatif en cours de traitement." : "Aucun document dans cette section."}
           action={<div className="flex gap-2"><Button asChild><Link href="/capture"><Camera />Capturer</Link></Button><Button asChild variant="secondary"><Link href="/inbox?upload=1"><Upload />Importer des fichiers</Link></Button></div>} />
       ) : (
         <div>
@@ -112,7 +135,9 @@ export function InboxView({ items, tab, counts, openUpload, aiReady, canDelete, 
 function DocCard({ d, selected, onToggle, onRun }: { d: InboxDoc; selected: boolean; onToggle: () => void; onRun: (fn: () => Promise<{ ok: boolean; error?: string; message?: string }>) => void }) {
   const SourceIcon = SOURCE_ICON[d.source];
   const busy = d.status === "PROCESSING" || d.status === "RECEIVED";
-  const href = d.duplicateId ? `/inbox/duplicates/${d.duplicateId}` : d.expense ? `/expenses/${d.expense.id}` : null;
+  const href = d.duplicateId ? `/inbox/duplicates/${d.duplicateId}` : d.expense ? `/expenses/${d.expense.id}` : d.exactDuplicateOf ? `/expenses/${d.exactDuplicateOf}` : null;
+  const auto = d.validation === "AUTO_VALIDATED" && d.status === "VALIDATED";
+  const blocking = d.issues.some((i) => i.severity === "blocking");
   return (
     <motion.li layout className={cn("group relative overflow-hidden rounded-2xl border bg-surface shadow-card transition", selected ? "border-brand ring-4 ring-[var(--ring)]" : "border-border hover:border-border-strong")}>
       <div className="flex gap-3 p-3">
@@ -145,7 +170,7 @@ function DocCard({ d, selected, onToggle, onRun }: { d: InboxDoc; selected: bool
           </div>
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <AnalysisBadge status={d.status} />
+              {auto ? <Badge tone="success"><Zap className="size-3" />Validée automatiquement</Badge> : d.validation === "CORRECTION_REQUIRED" ? <Badge tone="danger">Correction nécessaire</Badge> : d.exactDuplicateOf ? <Badge tone="warning">Doublon exact</Badge> : <AnalysisBadge status={d.status} />}
               {d.expense?.category && <Badge><span className="size-1.5 rounded-full" style={{ background: d.expense.category.color }} />{d.expense.category.name}</Badge>}
             </div>
             {d.expense && <Money value={d.expense.total} currency={d.expense.currency} base={d.expense.baseAmount} baseCurrency={d.expense.baseCurrency} className="text-sm" />}
@@ -153,17 +178,17 @@ function DocCard({ d, selected, onToggle, onRun }: { d: InboxDoc; selected: bool
         </div>
       </div>
       {busy && d.job && <div className="h-0.5 bg-surface-2"><motion.div className="h-full bg-brand" animate={{ width: `${Math.max(8, d.job.progress)}%` }} /></div>}
-      {(d.issues.length > 0 || d.status === "ERROR" || d.warning) && !busy && (
-        <div className={cn("flex items-start gap-2 border-t border-border px-3 py-2 text-xs", d.status === "ERROR" ? "bg-danger-soft/60 text-danger" : "bg-warning-soft/50 text-fg")}>
-          <AlertTriangle className={cn("mt-0.5 size-3.5 shrink-0", d.status === "ERROR" ? "" : "text-warning")} />
-          <span className="line-clamp-2 flex-1">{d.status === "ERROR" ? d.job?.error ?? d.warning ?? "Échec de l’analyse" : [...d.issues, d.warning].filter(Boolean).join(" · ")}</span>
+      {(d.issues.length > 0 || d.status === "ERROR" || d.warning || d.exactDuplicateOf) && !busy && d.status !== "VALIDATED" && (
+        <div className={cn("flex items-start gap-2 border-t border-border px-3 py-2 text-xs", d.status === "ERROR" || blocking ? "bg-danger-soft/60" : "bg-warning-soft/50", d.status === "ERROR" ? "text-danger" : "text-fg")}>
+          <AlertTriangle className={cn("mt-0.5 size-3.5 shrink-0", d.status === "ERROR" ? "" : blocking ? "text-danger" : "text-warning")} />
+          <span className="line-clamp-2 flex-1">{d.status === "ERROR" ? d.job?.error ?? d.warning ?? "Échec de l’analyse" : d.exactDuplicateOf && !d.expense ? "Ce fichier a déjà été importé : aucune nouvelle dépense n’a été créée." : [...d.issues.map((i) => i.title), d.warning].filter(Boolean).join(" · ")}</span>
           {d.status === "ERROR" ? <>{d.job?.status === "skipped" && <Link href="/settings/billing" className="shrink-0 font-medium underline">Forfait</Link>}<button className="shrink-0 font-medium underline" onClick={() => onRun(() => analyzeDocuments([d.id], true))}>Réessayer</button></>
-            : href && <Link href={href} className="shrink-0 font-medium text-brand">{d.duplicateId ? "Comparer" : "Vérifier"}</Link>}
+            : href && <Link href={href} className="shrink-0 font-medium text-brand">{d.duplicateId ? "Comparer" : d.exactDuplicateOf && !d.expense ? "Voir l’original" : blocking ? "Corriger" : "Vérifier"}</Link>}
         </div>
       )}
-      {d.confidence != null && !busy && d.issues.length === 0 && d.status !== "ERROR" && (
+      {(d.score != null || d.confidence != null) && !busy && (d.issues.length === 0 || d.status === "VALIDATED") && d.status !== "ERROR" && (
         <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted">
-          <span>Fiabilité IA (estimation) <span className="tabular font-medium text-fg">{Math.round(d.confidence * 100)} %</span></span>
+          {d.score != null ? <span>Score de fiabilité <span className={cn("tabular font-medium", d.score >= 95 ? "text-success" : d.score >= 75 ? "text-fg" : "text-danger")}>{d.score}/100</span></span> : <span>Fiabilité IA (estimation) <span className="tabular font-medium text-fg">{Math.round(d.confidence! * 100)} %</span></span>}
           {href && <Link href={href} className="font-medium text-brand">{d.status === "READY" ? "Vérifier et valider" : "Ouvrir"}</Link>}
         </div>
       )}

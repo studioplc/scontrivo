@@ -3,7 +3,7 @@ import { db } from "../db";
 import { notify } from "../notify";
 import { billingEnforced } from "./stripe";
 import { crossedThresholds, effectivePlan, limitFor, seatsAvailable, storageAllows, usageWindow, type UsageKind } from "./rules";
-import { formatUsd, type PlanVersion } from "@/lib/plans";
+import { formatPrice, type PlanVersion } from "@/lib/plans";
 import { Prisma } from "@/generated/prisma/client";
 
 /**
@@ -210,7 +210,7 @@ export async function usageSummary(orgId: string) {
     assistant: { used: used("assistant"), limit: state.plan.assistantPerMonth },
     seats: { ...seats, limit: state.plan.maxUsers },
     storage: { usedBytes: storageBytes, limitBytes: state.plan.storageMb * 1024 * 1024 },
-    priceLabel: state.sub && state.paid ? formatUsd(state.plan.price[state.sub.interval === "year" ? "year" : "month"]) : formatUsd(0),
+    priceLabel: state.sub && state.paid ? formatPrice(state.plan.price[state.sub.interval === "year" ? "year" : "month"]) : formatPrice(0),
   };
 }
 

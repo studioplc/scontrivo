@@ -1,7 +1,7 @@
 import { requirePageContext } from "@/server/tenancy";
 import { db } from "@/server/db";
 import { PageHeader } from "@/components/ui/misc";
-import { NotificationPrefs } from "@/components/settings/notifications";
+import { NotificationPrefs, NotifyModePicker } from "@/components/settings/notifications";
 
 export const metadata = { title: "Notifications" };
 
@@ -11,7 +11,10 @@ export default async function NotificationsPage() {
   return (
     <>
       <PageHeader title="Notifications" description="Choisissez comment être informé des justificatifs analysés, vérifications, doublons et approbations." />
+      <div className="space-y-6">
+      <NotifyModePicker initial={s?.notifyMode ?? "ANOMALIES"} />
       <NotificationPrefs initial={{ notifyInApp: s?.notifyInApp ?? true, notifyEmail: s?.notifyEmail ?? false, notifyPush: s?.notifyPush ?? false }} />
+      </div>
     </>
   );
 }

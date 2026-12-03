@@ -1,8 +1,11 @@
 import { ExternalLink } from "lucide-react";
-import { benchmarkSavingPct, COMPETITOR_BENCHMARK, formatUsd, PLANS } from "@/lib/plans";
+import { benchmarkSavingPct, COMPETITOR_BENCHMARK, formatPrice, PLANS } from "@/lib/plans";
 import { fmt, formatDay, formatNumber, type Locale } from "@/marketing/locale";
 import type { MarketingDictionary } from "@/marketing/types";
 import { Container, SectionHeading } from "./ui";
+
+/** Competitor list prices are in USD (their currency). This section is not rendered while Scontrivo prices are in euros. */
+const formatUsd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 /** Price-only comparison at equal digital-scan volume, dated and sourced. No feature checkmarks for the competitor. */
 export function CompetitorComparison({ t, pricing, locale }: { t: MarketingDictionary["competitor"]; pricing: MarketingDictionary["pricing"]; locale: Locale }) {
@@ -34,10 +37,10 @@ export function CompetitorComparison({ t, pricing, locale }: { t: MarketingDicti
                     <span className="tabular block text-[12.5px] text-muted">{fmt(t.scansUsers, { scans: formatNumber(locale, row.scans), users: formatNumber(locale, row.users) })}</span>
                   </th>
                   <td className="tabular border-l border-border px-3 py-4 text-center text-muted">{formatUsd(row.monthly)}</td>
-                  <td className="tabular px-3 py-4 text-center font-semibold text-fg">{formatUsd(PLANS[row.plan].price.month)}</td>
+                  <td className="tabular px-3 py-4 text-center font-semibold text-fg">{formatPrice(PLANS[row.plan].price.month, locale)}</td>
                   <td className="tabular px-3 py-4 text-center font-semibold text-[#047857] dark:text-success">{pct(benchmarkSavingPct(row, "month"))}</td>
                   <td className="tabular border-l border-border px-3 py-4 text-center text-muted">{formatUsd(row.yearly)}</td>
-                  <td className="tabular px-3 py-4 text-center font-semibold text-fg">{formatUsd(PLANS[row.plan].price.year)}</td>
+                  <td className="tabular px-3 py-4 text-center font-semibold text-fg">{formatPrice(PLANS[row.plan].price.year, locale)}</td>
                   <td className="tabular px-3 py-4 text-center font-semibold text-[#047857] dark:text-success">{pct(benchmarkSavingPct(row, "year"))}</td>
                 </tr>
               ))}

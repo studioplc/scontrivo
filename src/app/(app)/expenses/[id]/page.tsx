@@ -4,6 +4,7 @@ import { getContext } from "@/server/tenancy";
 import { requirePageContext, canWriteExpense } from "@/server/tenancy";
 import { ExpenseDetail } from "@/components/expenses/expense-detail";
 import { expenseRef } from "@/server/expenses/service";
+import type { DecisionTrace, ReviewIssue } from "@/components/expenses/review-panel";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -64,6 +65,12 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
         aiInitial: firstExtraction ? { model: firstExtraction.model, at: firstExtraction.createdAt.toISOString(), json: firstExtraction.rawJson, confidence: firstExtraction.overallConfidence?.toString() ?? null } : null,
         checks: ((lastExtraction?.checks as { id: string; ok: boolean; message: string; severity: string }[] | undefined) ?? []),
         warnings: lastExtraction?.warnings ?? [],
+        validationStatus: e.validationStatus,
+        reviewIssues: Array.isArray(e.reviewIssues) ? (e.reviewIssues as unknown as ReviewIssue[]) : null,
+        decision: lastExtraction && lastExtraction.reliabilityScore != null ? {
+          decision: lastExtraction.decision, score: lastExtraction.reliabilityScore, mode: lastExtraction.processingMode, engine: lastExtraction.engineVersion, model: lastExtraction.model, promptVersion: lastExtraction.promptVersion, at: lastExtraction.createdAt.toISOString(),
+          breakdown: (lastExtraction.scoreBreakdown as unknown as DecisionTrace["breakdown"] | null) ?? [],
+        } : null,
         revisions: e.revisions.map((r) => ({ id: r.id, source: r.source, user: r.userId ? userName.get(r.userId) ?? "Utilisateur" : null, at: r.createdAt.toISOString(), changes: r.changes as Record<string, { from: unknown; to: unknown }> })),
         comments: e.comments.map((c) => ({ id: c.id, user: c.user.name, body: c.body, at: c.createdAt.toISOString() })),
       }}

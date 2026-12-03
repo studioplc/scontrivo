@@ -10,6 +10,7 @@ import { QUEUE, queue } from "@/server/jobs/queues";
 import { processExtraction, markExtractionFailed, PermanentError } from "@/server/jobs/extract";
 import { db } from "@/server/db";
 import { refreshLatest } from "@/server/fx";
+import { sendDigests } from "@/server/automation/notify";
 
 const concurrency = Number(process.env.AI_CONCURRENCY ?? 3);
 
@@ -42,6 +43,10 @@ const maintenance = new Worker(
       }
       for (const [base, quotes] of pairs) for (const q of quotes) if (q !== base) await refreshLatest(q, [base]).catch(() => undefined);
     }
+    if (job.name === "digest") {
+      const n = await sendDigests();
+      if (n) console.log(`[digest] ${n} summary notification(s) sent`);
+    }
   },
   { connection: redis(), concurrency: 1 },
 );
@@ -49,6 +54,7 @@ const maintenance = new Worker(
 async function schedule() {
   const q = queue(QUEUE.maintenance);
   await q.upsertJobScheduler("fx-refresh", { pattern: "0 30 17 * * *", tz: "Europe/Berlin" }, { name: "fx-refresh" }); // after ECB fixing
+  await q.upsertJobScheduler("digest", { pattern: "0 0 * * * *" }, { name: "digest" }); // hourly; each user gets at most one digest per period
   // Gmail import and Google Drive sync were removed: drop their schedulers left over from older deployments.
   await q.removeJobScheduler("gmail-poll").catch(() => undefined);
   await q.removeJobScheduler("drive-verify").catch(() => undefined);

@@ -18,7 +18,8 @@ import { DeleteDialog } from "@/components/documents/delete-dialog";
 import { analyzeDocuments } from "@/server/inbox-actions";
 import { CURRENCIES, formatMoney, dec } from "@/lib/money";
 import { cn, formatDate, relativeTime } from "@/lib/utils";
-import type { AnalysisStatus, ReimbursementStatus, ReportStatus } from "@/generated/prisma/enums";
+import type { AnalysisStatus, ReimbursementStatus, ReportStatus, ValidationStatus } from "@/generated/prisma/enums";
+import { DecisionPanel, ReviewPanel, type DecisionTrace, type ReviewIssue } from "./review-panel";
 
 type Opt = { id: string; name: string };
 type E = {
@@ -32,6 +33,7 @@ type E = {
   documents: (ViewerDoc & { source: string; createdAt: string; events: { type: string; message: string | null; at: string }[] })[];
   aiInitial: { model: string | null; at: string; json: unknown; confidence: string | null } | null;
   checks: { id: string; ok: boolean; message: string; severity: string }[]; warnings: string[];
+  validationStatus: ValidationStatus; reviewIssues: ReviewIssue[] | null; decision: DecisionTrace | null;
   revisions: { id: string; source: string; user: string | null; at: string; changes: Record<string, { from: unknown; to: unknown }> }[];
   comments: { id: string; user: string; body: string; at: string }[];
 };
@@ -74,7 +76,7 @@ export function ExpenseDetail({ e, categories, projects, costCenters, canEdit, c
         <Button variant="ghost" size="icon" onClick={() => router.back()} aria-label="Retour"><ArrowLeft /></Button>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-semibold tracking-tight">{e.merchantName ?? "Dépense sans titre"}</h1>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted"><span className="tabular">{e.ref}</span>·<span>{e.owner}</span><AnalysisBadge status={e.status} /><ReimbursementBadge status={e.reimbursementStatus} />{e.isPersonal && <Badge>Personnelle</Badge>}{e.isCompanyPaid && <Badge tone="brand">Payée par l'entreprise</Badge>}</div>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted"><span className="tabular">{e.ref}</span>·<span>{e.owner}</span><AnalysisBadge status={e.status} />{e.validationStatus === "AUTO_VALIDATED" && <Badge tone="success">Validée automatiquement</Badge>}<ReimbursementBadge status={e.reimbursementStatus} />{e.isPersonal && <Badge>Personnelle</Badge>}{e.isCompanyPaid && <Badge tone="brand">Payée par l'entreprise</Badge>}</div>
         </div>
         <div className="text-right"><div className="text-2xl font-semibold tabular">{formatMoney(e.total, e.currency)}</div>{e.currency !== e.baseCurrency && <div className="text-xs text-muted tabular">≈ {formatMoney(e.baseAmount, e.baseCurrency)}</div>}</div>
       </div>
@@ -100,7 +102,17 @@ export function ExpenseDetail({ e, categories, projects, costCenters, canEdit, c
             </div>
           )}
 
-          {(failed.length > 0 || e.warnings.length > 0) && !locked && (
+          {e.reviewIssues && !locked && (
+            <ReviewPanel expenseId={e.id} issues={e.reviewIssues} currency={e.currency} total={e.total} date={e.transactionDate} merchant={e.merchantName} categories={categories} canEdit={canEdit}
+              onValidate={dirty ? undefined : () => run(() => validateOne(e.id))}
+              pendingReason={e.validationStatus === "REVIEW_REQUIRED" || e.validationStatus === "CORRECTION_REQUIRED"
+                ? e.decision?.mode === "MANUAL_REVIEW" ? "Mode vérification manuelle : chaque dépense attend votre validation."
+                : e.decision?.score != null ? `Score de fiabilité ${e.decision.score}/100, sous le seuil de validation automatique. Jetez un œil aux montants, puis validez.` : null
+                : null} />
+          )}
+          <DecisionPanel t={e.decision} validationStatus={e.validationStatus} />
+
+          {!e.reviewIssues && (failed.length > 0 || e.warnings.length > 0) && !locked && (
             <Card className="border-warning/40 bg-warning-soft/40 p-4">
               <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><AlertTriangle className="size-4 text-warning" />À vérifier</div>
               <ul className="space-y-1 text-sm">

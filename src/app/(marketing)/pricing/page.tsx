@@ -1,7 +1,6 @@
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { PricingSection } from "@/components/marketing/pricing-section";
 import { ComparisonTable } from "@/components/marketing/comparison-table";
-import { CompetitorComparison } from "@/components/marketing/competitor-comparison";
 import { FAQ } from "@/components/marketing/faq";
 import { FinalCta } from "@/components/marketing/final-cta";
 import { PageHero } from "@/components/marketing/ui";
@@ -22,7 +21,6 @@ export default async function PricingPage({ searchParams }: { searchParams: Sear
         <PricingSection t={t.pricing} locale={locale} as="h1" />
       </div>
       <ComparisonTable t={t.table} pricing={t.pricing} common={t.common} locale={locale} />
-      <CompetitorComparison t={t.competitor} pricing={t.pricing} locale={locale} />
       <FAQ t={t.faq} id="pricing-faq" />
       <FinalCta t={t.finalCta} />
     </MarketingShell>

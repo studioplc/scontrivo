@@ -7,6 +7,7 @@ import { Check, ImagePlus, Loader2, MapPin, RotateCcw, RotateCw, ScanLine, Spark
 import { enqueue, flush, list, onQueueChange, preview, type QueueItem } from "@/lib/offline-queue";
 import { blurScore, detectCorners, enhance, loadBitmap, rotate, toJpeg, warp, type Pt } from "@/lib/image-tools";
 import { cn } from "@/lib/utils";
+import { PostCapture } from "./post-capture";
 
 type Draft = { file: Blob; name: string; source: "CAMERA" | "GALLERY"; bmp: ImageBitmap; corners: Pt[]; confident: boolean; rotation: 0 | 90 | 180 | 270; mode: "auto" | "scan" | "none"; blur: number };
 
@@ -24,6 +25,7 @@ export function CaptureFlow() {
   const [queue, setQueue] = useState<(QueueItem & { url?: string | null })[]>([]);
   const [geo, setGeo] = useState(false);
   const [flash, setFlash] = useState(false);
+  const [after, setAfter] = useState<{ clientId: string; online: boolean } | null>(null);
 
   // queue tray
   const refreshQueue = useCallback(async () => {
@@ -86,10 +88,11 @@ export function CaptureFlow() {
       navigator.geolocation.getCurrentPosition((p) => resolve({ latitude: +p.coords.latitude.toFixed(5), longitude: +p.coords.longitude.toFixed(5) }), () => resolve(null), { timeout: 4000, maximumAge: 300_000 });
     });
 
-  async function save(original: Blob, processed: Blob | null, name: string, source: Draft["source"] | "UPLOAD") {
+  async function save(original: Blob, processed: Blob | null, name: string, source: Draft["source"] | "UPLOAD", opts: { follow?: boolean } = {}) {
     const pos = await position();
-    await enqueue({ original, processed, name, source, latitude: pos?.latitude, longitude: pos?.longitude });
-    toast.success(navigator.onLine ? "Justificatif enregistré — analyse en cours…" : "Enregistré sur cet appareil — import dès le retour de la connexion");
+    const clientId = await enqueue({ original, processed, name, source, latitude: pos?.latitude, longitude: pos?.longitude });
+    if (opts.follow) setAfter({ clientId, online: navigator.onLine });
+    else toast.success(navigator.onLine ? "Justificatif enregistré — analyse en cours…" : "Enregistré sur cet appareil — import dès le retour de la connexion");
     flush().then((n) => n && router.refresh());
   }
 
@@ -101,7 +104,7 @@ export function CaptureFlow() {
       if (draft.rotation) c = rotate(c, draft.rotation === 270 ? -90 : (draft.rotation as 90 | 180));
       c = enhance(c, draft.mode);
       const processed = await toJpeg(c);
-      await save(draft.file, processed, draft.name, draft.source);
+      await save(draft.file, processed, draft.name, draft.source, { follow: true });
       setDraft(null);
     } finally { setBusy(false); }
   };
@@ -173,6 +176,7 @@ export function CaptureFlow() {
       }} />
       <input ref={fallbackRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openDraft(f, f.name, "CAMERA"); }} />
 
+      <AnimatePresence>{after && <PostCapture key={after.clientId} clientId={after.clientId} online={after.online} onAnother={() => setAfter(null)} />}</AnimatePresence>
       <AnimatePresence>{draft && <Editor draft={draft} setDraft={setDraft} onAccept={accept} busy={busy} />}</AnimatePresence>
     </div>
   );

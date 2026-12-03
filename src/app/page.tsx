@@ -7,7 +7,6 @@ import { CurrencyShowcase } from "@/components/marketing/currency-showcase";
 import { AiProviders } from "@/components/marketing/ai-providers";
 import { PrivacySection } from "@/components/marketing/privacy-section";
 import { PricingSection } from "@/components/marketing/pricing-section";
-import { CompetitorComparison } from "@/components/marketing/competitor-comparison";
 import { FAQ } from "@/components/marketing/faq";
 import { FinalCta } from "@/components/marketing/final-cta";
 import { JsonLd } from "@/components/marketing/json-ld";
@@ -35,7 +34,6 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       <AiProviders t={t} />
       <PrivacySection t={t.privacy} securityHref={h("/security")} />
       <PricingSection t={t.pricing} locale={locale} detailsHref={h("/pricing#compare")} />
-      <CompetitorComparison t={t.competitor} pricing={t.pricing} locale={locale} />
       <FAQ t={t.faq} />
       <FinalCta t={t.finalCta} />
     </MarketingShell>

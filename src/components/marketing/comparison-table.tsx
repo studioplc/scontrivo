@@ -1,5 +1,5 @@
 import { Check, Minus } from "lucide-react";
-import { formatUsd, PAGES_PER_SCAN, PLAN_IDS, PLANS, UPLOAD_LIMITS, USAGE_ALERT_THRESHOLDS, yearlyMonthlyEquivalent, type PlanId, type PlanVersion } from "@/lib/plans";
+import { formatPrice, PAGES_PER_SCAN, PLAN_IDS, PLANS, UPLOAD_LIMITS, USAGE_ALERT_THRESHOLDS, yearlyMonthlyEquivalent, type PlanId, type PlanVersion } from "@/lib/plans";
 import { fmt, formatNumber, formatStorage, type Locale } from "@/marketing/locale";
 import type { MarketingDictionary } from "@/marketing/types";
 import { cn } from "@/lib/utils";
@@ -16,9 +16,9 @@ export function ComparisonTable({ t, pricing, common, locale }: { t: MarketingDi
     {
       title: t.groups.price,
       rows: [
-        { label: r.monthly, cell: (p) => formatUsd(p.price.month) },
-        { label: r.yearly, cell: (p) => formatUsd(p.price.year) },
-        { label: r.yearlyEq, cell: (_p, id) => formatUsd(yearlyMonthlyEquivalent(id)) },
+        { label: r.monthly, cell: (p) => formatPrice(p.price.month, locale) },
+        { label: r.yearly, cell: (p) => formatPrice(p.price.year, locale) },
+        { label: r.yearlyEq, cell: (_p, id) => formatPrice(yearlyMonthlyEquivalent(id), locale) },
       ],
     },
     {

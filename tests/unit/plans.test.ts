@@ -4,7 +4,7 @@ import {
   PLANS,
   PLAN_IDS,
   benchmarkSavingPct,
-  formatUsd,
+  formatPrice,
   getPlan,
   isPaidPlan,
   scansForPages,
@@ -20,17 +20,17 @@ describe("plans", () => {
     expect(getPlan("nope").id).toBe("free");
   });
 
-  it("formats USD cents", () => {
-    expect(formatUsd(0)).toBe("$0");
-    expect(formatUsd(399)).toBe("$3.99");
-    expect(formatUsd(12999)).toBe("$129.99");
-    expect(formatUsd(34999)).toBe("$349.99");
+  it("formats euro cents per locale", () => {
+    expect(formatPrice(0)).toBe("0\u00a0€");
+    expect(formatPrice(399)).toBe("3,99\u00a0€");
+    expect(formatPrice(12999, "fr")).toBe("129,99\u00a0€");
+    expect(formatPrice(34999, "en")).toBe("€349.99");
   });
 
   it("computes the yearly monthly equivalents shown on the pricing page", () => {
-    expect(formatUsd(yearlyMonthlyEquivalent("starter"))).toBe("$3.33");
-    expect(formatUsd(yearlyMonthlyEquivalent("pro"))).toBe("$10.83");
-    expect(formatUsd(yearlyMonthlyEquivalent("business"))).toBe("$29.17");
+    expect(formatPrice(yearlyMonthlyEquivalent("starter"), "en")).toBe("€3.33");
+    expect(formatPrice(yearlyMonthlyEquivalent("pro"), "en")).toBe("€10.83");
+    expect(formatPrice(yearlyMonthlyEquivalent("business"), "en")).toBe("€29.17");
     expect(yearlyMonthlyEquivalent("free")).toBe(0);
   });
 

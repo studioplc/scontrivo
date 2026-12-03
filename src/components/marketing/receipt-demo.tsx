@@ -1,4 +1,5 @@
 "use client";
+import { BASE_CODE, BASE_SYMBOL } from "@/marketing/demo-data";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Car, Check, Fingerprint, FileText, Utensils, Sparkles, ShieldCheck } from "lucide-react";
@@ -90,10 +91,10 @@ export function ReceiptDemo({ t, common, locale, signupHref }: { t: MarketingDic
             <div className="sv-reveal mt-4 rounded-2xl bg-brand-soft p-4" style={d(0.45)}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="text-[13px] font-medium text-fg">{t.fields.converted}</span>
-                <span className="tabular text-[22px] font-semibold tracking-tight text-fg">{formatMoney(locale, "HK$", toBase(ex.total, ex.rate))}</span>
+                <span className="tabular text-[22px] font-semibold tracking-tight text-fg">{formatMoney(locale, BASE_SYMBOL, toBase(ex.total, ex.rate))}</span>
               </div>
               <p className="mt-1 text-[12.5px] text-muted">
-                {ex.currency === "HKD" ? (
+                {ex.currency === BASE_CODE ? (
                   t.sameCurrency
                 ) : (
                   <>

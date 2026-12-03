@@ -54,10 +54,10 @@ function HeroVisual({ t, locale }: { t: MarketingDictionary; locale: Locale }) {
   const r = DEMO_EXAMPLES[0];
   const money = (n: number) => formatMoney(locale, r.symbol, n);
   const rows = [
-    { icon: Car, name: "Harbour Taxi", cat: m.categories.transport, amount: formatMoney(locale, "HK$", 86) },
+    { icon: Car, name: "Taxi Rive Gauche", cat: m.categories.transport, amount: formatMoney(locale, "€", 24.8) },
     { icon: FileText, name: "Atelier Nord", cat: m.categories.software, amount: formatMoney(locale, "€", 240) },
-    { icon: Printer, name: "Cloud Print Co.", cat: m.categories.office, amount: formatMoney(locale, "HK$", 312) },
-    { icon: Utensils, name: "Noodle Lab", cat: m.categories.meals, amount: formatMoney(locale, "HK$", 168.5) },
+    { icon: Printer, name: "Cloud Print Co.", cat: m.categories.office, amount: formatMoney(locale, "€", 39) },
+    { icon: Utensils, name: "Noodle Lab", cat: m.categories.meals, amount: formatMoney(locale, "€", 18.5) },
   ];
 
   return (
@@ -85,7 +85,7 @@ function HeroVisual({ t, locale }: { t: MarketingDictionary; locale: Locale }) {
                 <div className="flex items-end justify-between">
                   <div>
                     <p className="text-[11px] text-white/60">{m.expenses} · {m.thisMonth}</p>
-                    <p className="tabular mt-1 text-[22px] font-semibold tracking-tight text-white">{formatMoney(locale, "HK$", 18240.5)}</p>
+                    <p className="tabular mt-1 text-[22px] font-semibold tracking-tight text-white">{formatMoney(locale, "€", 2184.5)}</p>
                   </div>
                   <svg viewBox="0 0 120 36" className="h-9 w-28" fill="none">
                     <path d="M0 30 L15 26 L30 28 L45 18 L60 21 L75 12 L90 15 L105 6 L120 9" stroke="#8C80FF" strokeWidth="2" strokeLinecap="round" />
@@ -140,10 +140,12 @@ function HeroVisual({ t, locale }: { t: MarketingDictionary; locale: Locale }) {
                     <span className="tabular">{l.amount.toFixed(2)}</span>
                   </div>
                 ))}
-                <div className="flex justify-between text-[7px] leading-[1.7] text-[#6b7280]">
-                  <span>{t.demo.receiptWords.service}</span>
-                  <span className="tabular">{r.service.toFixed(2)}</span>
-                </div>
+                {r.service > 0 && (
+                  <div className="flex justify-between text-[7px] leading-[1.7] text-[#6b7280]">
+                    <span>{t.demo.receiptWords.service}</span>
+                    <span className="tabular">{r.service.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="my-1.5 border-t border-dashed border-[#d1d5db]" />
                 <div className="flex justify-between text-[9px] font-bold">
                   <span>{t.demo.receiptWords.total}</span>

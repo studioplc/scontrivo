@@ -81,7 +81,7 @@ export async function unvalidate(expenseId: string) {
   return action(async () => {
     const { ctx, e } = await loadWritable(expenseId);
     if (!ctx.can("expense:write:all") && e.reimbursementStatus !== "PENDING" && e.reimbursementStatus !== "NOT_REIMBURSABLE") throw new Error("Cette dépense est déjà dans un circuit de note de frais");
-    await db.expense.update({ where: { id: e.id }, data: { status: "READY", fxLocked: false, validatedAt: null, revisions: { create: { source: "user", userId: ctx.userId, changes: { status: { from: "VALIDATED", to: "READY" } } } } } });
+    await db.expense.update({ where: { id: e.id }, data: { status: "READY", validationStatus: "REVIEW_REQUIRED", fxLocked: false, validatedAt: null, revisions: { create: { source: "user", userId: ctx.userId, changes: { status: { from: "VALIDATED", to: "READY" } } } } } });
     await audit({ orgId: ctx.orgId, userId: ctx.userId, action: "expense.unvalidate", entityType: "Expense", entityId: e.id });
     revalidatePath(`/expenses/${e.id}`);
   }, "Dépense rouverte");

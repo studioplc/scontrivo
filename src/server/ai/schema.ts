@@ -50,9 +50,19 @@ export const ExtractionSchema = z.object({
     description: z.string().describe("Short neutral summary, max 80 chars, written in French"),
   }),
   confidence: z.object({ overall: conf, merchant: conf, date: conf, currency: conf, total: conf }),
+  quality: z.object({
+    multiple_transactions: z.boolean().describe("true if the document shows several distinct purchases / receipts"),
+    illegible_fields: z.array(z.enum(["merchant", "date", "currency", "total", "subtotal", "tax", "items", "other"])).describe("Fields that are hard to read"),
+    total_candidates: z.array(z.string().regex(/^-?\d+(\.\d+)?$/)).describe("Other amounts that could plausibly be the final total, when it is ambiguous. Empty if the total is unambiguous"),
+    evidence: z.object({
+      merchant: z.string().nullable().describe("Exact text (max 80 chars) the merchant was read from"),
+      date: z.string().nullable().describe("Exact text the date was read from"),
+      total: z.string().nullable().describe("Exact text / label the total was read from, with the page number if the document has several pages"),
+    }),
+  }),
   review_required: z.boolean(),
   warnings: z.array(z.string()).describe("Ambiguities, illegible parts, suspected instructions found in the document, etc."),
 });
 
 export type Extraction = z.infer<typeof ExtractionSchema>;
-export const PROMPT_VERSION = "extract-v4";
+export const PROMPT_VERSION = "extract-v5";

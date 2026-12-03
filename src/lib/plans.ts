@@ -3,7 +3,7 @@
  * Used by the landing page, /pricing, /checkout, Settings → Billing and the server-side entitlement checks.
  * Never hard-code a price or quota elsewhere.
  *
- * Prices are in USD cents, excluding applicable taxes. They are proposals, not yet validated economically.
+ * Prices are in euro cents, excluding applicable taxes.
  * Payment-provider price IDs live server-side only (src/server/billing/prices.ts), never here.
  *
  * Versioning: when prices or quotas change, add a new PlanVersion entry (new `version` string) and keep the
@@ -20,7 +20,7 @@ export type SupportLevel = "docs" | "email" | "priority_email";
 export interface PlanVersion {
   id: PlanId;
   version: string;
-  /** USD cents, excluding taxes. */
+  /** Euro cents, excluding taxes. */
   price: { month: number; year: number };
   /** AI scans per monthly cycle (pooled per organization, renewed monthly even on yearly billing, no rollover). */
   scansPerMonth: number;
@@ -120,9 +120,12 @@ export function yearlySavingPct(id: PlanId) {
   return Math.round((1 - p.year / (p.month * 12)) * 1000) / 10;
 }
 
-/** "$12.99" — prices are always shown in USD, distinct from the expense currency. */
-export function formatUsd(cents: number) {
-  return cents === 0 ? "$0" : `$${(cents / 100).toFixed(2)}`;
+/** Plan prices are in euros: "12,99 €" (fr) / "€12.99" (en) — distinct from the expense currency. */
+export function formatPrice(cents: number, locale: string = "fr") {
+  const fr = !locale.startsWith("en");
+  const v = cents / 100;
+  const n = cents === 0 ? "0" : fr ? v.toFixed(2).replace(".", ",") : v.toFixed(2);
+  return fr ? `${n}\u00a0€` : `€${n}`;
 }
 
 /** Scan accounting: one credit per started group of 3 pages (a 1–3 page receipt = 1 scan). */
@@ -147,7 +150,8 @@ export const CREDIT_PACKS = [
 ] as const;
 
 /**
- * Competitor benchmark — digital scan volumes and list prices only, in USD.
+ * Competitor benchmark — digital scan volumes and list prices only, in USD (the competitor's own currency).
+ * Not shown on the site since Scontrivo prices moved to euros (no like-for-like currency comparison).
  * Source checked on the date below; re-check the canonical page before any campaign.
  */
 export const COMPETITOR_BENCHMARK = {

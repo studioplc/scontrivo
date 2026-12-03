@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
-import { formatUsd, isPaidPlan, PLANS, yearlyMonthlyEquivalent, yearlySavingPct, type BillingInterval, type PlanId } from "@/lib/plans";
+import { formatPrice, isPaidPlan, PLANS, yearlyMonthlyEquivalent, yearlySavingPct, type BillingInterval, type PlanId } from "@/lib/plans";
 import { fmt, formatNumber, formatStorage, type Locale } from "@/marketing/locale";
 import type { MarketingDictionary } from "@/marketing/types";
 import { cn } from "@/lib/utils";
@@ -49,11 +49,11 @@ export function PricingCard({ id, interval, t, locale }: { id: PlanId; interval:
       <p className={cn("mt-1 min-h-[2.75rem] text-[14px] leading-snug", highlighted ? "text-white/75" : "text-muted")}>{plan.tagline}</p>
 
       <div className="mt-5 flex items-baseline gap-1">
-        <span className="tabular text-[40px] font-semibold leading-none tracking-[-0.04em]">{formatUsd(yearly ? p.price.year : p.price.month)}</span>
+        <span className="tabular text-[40px] font-semibold leading-none tracking-[-0.04em]">{formatPrice(yearly ? p.price.year : p.price.month, locale)}</span>
         {paid && <span className={cn("text-[15px]", highlighted ? "text-white/70" : "text-muted")}>{yearly ? t.perYear : t.perMonth}</span>}
       </div>
       <p className={cn("tabular mt-2 min-h-[1.25rem] text-[13px]", highlighted ? "text-white/75" : "text-muted")}>
-        {!paid ? t.freeForever : yearly ? fmt(t.billedYearly, { total: formatUsd(p.price.year), monthly: formatUsd(yearlyMonthlyEquivalent(id)) }) : t.billedMonthly}
+        {!paid ? t.freeForever : yearly ? fmt(t.billedYearly, { total: formatPrice(p.price.year, locale), monthly: formatPrice(yearlyMonthlyEquivalent(id), locale) }) : t.billedMonthly}
       </p>
       <p className="mt-1 min-h-[1.5rem]">
         {paid && yearly && (

@@ -49,9 +49,9 @@ export async function createOrganization(userId: string, input: { name: string; 
     data: {
       name: input.name,
       slug,
-      baseCurrency: input.baseCurrency ?? "HKD",
-      timezone: input.timezone ?? "Asia/Hong_Kong",
-      country: input.country ?? "HK",
+      baseCurrency: input.baseCurrency ?? "EUR",
+      timezone: input.timezone ?? "Europe/Paris",
+      country: input.country ?? "FR",
       isDemo: !!input.isDemo,
       members: { create: { userId, role: "OWNER" } },
       settings: { create: {} },

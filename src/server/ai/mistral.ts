@@ -145,6 +145,10 @@ export class MistralExtractionProvider implements ExtractionProvider {
     } catch {
       throw new Error("Le modèle a renvoyé un JSON illisible");
     }
+    // `quality` was added in extract-v5: a response without it (older model, partial output) degrades to
+    // "no quality signal" — the engine then relies on confidences and deterministic checks only.
+    if (parsed && typeof parsed === "object" && !("quality" in parsed))
+      (parsed as Record<string, unknown>).quality = { multiple_transactions: false, illegible_fields: [], total_candidates: [], evidence: { merchant: null, date: null, total: null } };
     const checked = ExtractionSchema.safeParse(parsed);
     if (!checked.success) throw new Error("Le modèle a renvoyé des données non conformes au schéma attendu");
     return { extraction: checked.data, model: r.model || input.model, usage: { ...usageOf(r), ocrPages } };

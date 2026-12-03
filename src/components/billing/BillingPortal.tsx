@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { CREDIT_PACKS, PLAN_IDS, formatUsd, type BillingInterval, type PlanId, type PlanVersion } from "@/lib/plans";
+import { CREDIT_PACKS, PLAN_IDS, formatPrice, type BillingInterval, type PlanId, type PlanVersion } from "@/lib/plans";
 import { PLAN_NAME, planFeatures, priceLines } from "./labels";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -150,7 +150,7 @@ export function BillingPortal({ current, plans, configured }: { current: Current
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold">Packs de scans supplémentaires</h3>
-            <p className="text-xs text-muted">{CREDIT_PACKS.map((c) => `${c.scans} scans pour ${formatUsd(c.priceCents)}`).join(" · ")} — à l’étude, non disponibles à l’achat.</p>
+            <p className="text-xs text-muted">{CREDIT_PACKS.map((c) => `${c.scans} scans pour ${formatPrice(c.priceCents)}`).join(" · ")} — à l’étude, non disponibles à l’achat.</p>
           </div>
           <Button size="sm" variant="secondary" disabled aria-disabled>Bientôt disponible</Button>
         </div>

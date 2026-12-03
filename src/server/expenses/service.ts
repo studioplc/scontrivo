@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "../db";
 import { convert } from "../fx";
-import { resolveMerchant } from "./merchants";
+import { normalizeMerchant, resolveMerchant } from "./merchants";
 import { applyRules, learnFromCorrection } from "./rules";
 import { detectDuplicates } from "./duplicates";
 import { dec } from "@/lib/money";
@@ -37,6 +37,9 @@ export async function upsertExpenseFromExtraction(opts: {
   extraction: Extraction;
   reviewRequired: boolean;
   gmailSender?: string | null;
+  /** Settings › Traitement & automatisation. Explicit user rules always apply; when off, no AI / learned category is proposed. */
+  autoCategorize?: boolean;
+  duplicateDetection?: boolean;
 }) {
   const { orgId, extraction: x } = opts;
   const org = await db.organization.findUniqueOrThrow({ where: { id: orgId } });
@@ -55,8 +58,10 @@ export async function upsertExpenseFromExtraction(opts: {
   const cats = await db.category.findMany({ where: { organizationId: orgId, archived: false } });
   const aiCat = cats.find((c) => !c.parentId && c.name.toLowerCase() === x.classification.category.toLowerCase());
   const aiSub = x.classification.subcategory ? cats.find((c) => c.parentId === aiCat?.id && c.name.toLowerCase() === x.classification.subcategory!.toLowerCase()) : undefined;
-  const categoryId = rule?.categoryId ?? merchant?.defaultCategoryId ?? aiCat?.id ?? null;
-  const classificationSource = rule?.categoryId ? rule.source : merchant?.defaultCategoryId ? "learned" : aiCat ? "ai" : null;
+  const auto = opts.autoCategorize !== false;
+  const explicit = rule?.categoryId && (rule.source === "rule" || auto) ? rule : null;
+  const categoryId = explicit?.categoryId ?? (auto ? merchant?.defaultCategoryId ?? aiCat?.id ?? null : null);
+  const classificationSource = explicit?.categoryId ? explicit.source : !auto ? null : merchant?.defaultCategoryId ? "merchant" : aiCat ? "ai" : null;
 
   const fx = await convert({ amount: total, from: currency, to: org.baseCurrency, date });
 
@@ -83,7 +88,7 @@ export async function upsertExpenseFromExtraction(opts: {
     paymentType: t.payment_method,
     cardLast4: t.card_last_four && /^\d{4}$/.test(t.card_last_four) ? t.card_last_four : null,
     categoryId,
-    subcategoryId: rule?.categoryId ? null : aiSub?.id ?? null,
+    subcategoryId: explicit?.categoryId || !auto ? null : aiSub?.id ?? null,
   };
 
   const status: AnalysisStatus = opts.reviewRequired ? "NEEDS_REVIEW" : "READY";
@@ -143,10 +148,8 @@ export async function upsertExpenseFromExtraction(opts: {
     return created;
   });
 
-  const dups = await detectDuplicates(orgId, expense.id);
-  if (dups.some((d) => d.kind !== "SIMILAR") && expense.status !== "VALIDATED") {
-    await db.expense.update({ where: { id: expense.id }, data: { status: "DUPLICATE_SUSPECTED" } });
-  }
+  // Duplicate candidates are recorded here; the validation engine decides what they mean (src/server/automation).
+  const dups = opts.duplicateDetection === false ? [] : await detectDuplicates(orgId, expense.id);
   return { expense, duplicates: dups, fxError: "error" in fx ? fx.error : undefined };
 }
 
@@ -227,7 +230,28 @@ export async function updateExpense(orgId: string, userId: string, id: string, p
     },
   });
   if ("categoryId" in data) await learnFromCorrection(orgId, updated.merchantName, updated.categoryId);
+  await logCorrections(orgId, userId, e, changes);
   return updated;
+}
+
+const LEARNABLE = new Set(["merchantName", "transactionDate", "currency", "total", "subtotal", "taxTotal", "serviceCharge", "tip", "categoryId", "subcategoryId", "projectId", "invoiceNumber", "paymentType", "isPersonal"]);
+
+/**
+ * Learning from corrections: every change of a value proposed by the AI or a rule is logged (per organisation only).
+ * A corrected supplier name also becomes an alias, so the next receipt with the same spelling maps to the right supplier.
+ */
+async function logCorrections(orgId: string, userId: string, before: { id: string; merchantName: string | null; merchantId: string | null; documentType: string | null; validationStatus: string; manualOverrides: string[] }, changes: Record<string, { from: unknown; to: unknown }>) {
+  const rows = Object.entries(changes)
+    .filter(([k]) => LEARNABLE.has(k) && !before.manualOverrides.includes(k))
+    .map(([field, c]) => ({ organizationId: orgId, expenseId: before.id, userId, field, fromValue: c.from == null ? null : String(c.from).slice(0, 500), toValue: c.to == null ? null : String(c.to).slice(0, 500), merchantName: before.merchantName, documentType: before.documentType, afterAutoValidation: before.validationStatus === "AUTO_VALIDATED" }));
+  if (rows.length) await db.correctionLog.createMany({ data: rows });
+  const m = changes.merchantName;
+  if (m && typeof m.from === "string" && m.from.trim() && typeof m.to === "string") {
+    const target = await resolveMerchant(orgId, m.to);
+    const normalized = normalizeMerchant(m.from) || m.from.toLowerCase();
+    if (normalized && normalized !== target.normalizedName)
+      await db.merchantAlias.upsert({ where: { merchantId_normalized: { merchantId: target.id, normalized } }, create: { merchantId: target.id, alias: m.from.slice(0, 120), normalized }, update: {} });
+  }
 }
 
 /** Validation freezes the converted amount: later market moves never change it. */
@@ -238,7 +262,7 @@ export async function validateExpense(orgId: string, userId: string, id: string)
   if (!e.fxRate && e.currency !== e.baseCurrency) throw new Error("Taux de change manquant — saisissez un taux manuel ou le montant débité");
   const updated = await db.expense.update({
     where: { id },
-    data: { status: "VALIDATED", fxLocked: true, validatedAt: new Date(), validatedById: userId, revisions: { create: { source: "user", userId, changes: { status: { from: e.status, to: "VALIDATED" } } } } },
+    data: { status: "VALIDATED", validationStatus: "MANUALLY_VALIDATED", fxLocked: true, validatedAt: new Date(), validatedById: userId, revisions: { create: { source: "user", userId, changes: { status: { from: e.status, to: "VALIDATED" } } } } },
   });
   await db.document.updateMany({ where: { expenseId: id, status: { not: "VALIDATED" } }, data: { status: "VALIDATED" } });
   return updated;

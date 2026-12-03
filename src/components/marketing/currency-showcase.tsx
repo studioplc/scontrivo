@@ -1,3 +1,4 @@
+import { BASE_SYMBOL } from "@/marketing/demo-data";
 import { Info } from "lucide-react";
 import { CURRENCY_SHOWCASE, toBase } from "@/marketing/demo-data";
 import { formatAmount, formatMoney, type Locale } from "@/marketing/locale";
@@ -43,14 +44,14 @@ export function CurrencyShowcase({ t, common, locale }: { t: MarketingDictionary
                     <span className="block text-[15px] font-medium text-white">{formatMoney(locale, r.symbol, r.amount, r.digits)}</span>
                     <span className="block text-[11.5px] text-white/60">{common.exampleRate}: {formatAmount(locale, r.rate, r.rate < 1 ? 3 : 2)}</span>
                   </td>
-                  <td className="tabular px-4 py-4 text-right align-top text-[15px] font-semibold text-white">{formatMoney(locale, "HK$", r.base)}</td>
+                  <td className="tabular px-4 py-4 text-right align-top text-[15px] font-semibold text-white">{formatMoney(locale, BASE_SYMBOL, r.base)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr className="border-t border-white/15">
                 <th scope="row" colSpan={2} className="px-4 py-4 text-[14px] font-medium text-white/80">{t.total}</th>
-                <td className="tabular px-4 py-4 text-right text-[20px] font-semibold tracking-tight text-white">{formatMoney(locale, "HK$", total)}</td>
+                <td className="tabular px-4 py-4 text-right text-[20px] font-semibold tracking-tight text-white">{formatMoney(locale, BASE_SYMBOL, total)}</td>
               </tr>
             </tfoot>
           </table>

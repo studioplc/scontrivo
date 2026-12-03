@@ -15,7 +15,7 @@ export default async function ProfilePage() {
     <>
       <PageHeader title="Mon profil" description="Informations personnelles, préférences et sécurité du compte." />
       <div className="space-y-6">
-        <ProfileForm user={user} settings={{ locale: s?.locale ?? "fr", timezone: s?.timezone ?? "Asia/Hong_Kong", theme: s?.theme ?? "system" }} />
+        <ProfileForm user={user} settings={{ locale: s?.locale ?? "fr", timezone: s?.timezone ?? "Europe/Paris", theme: s?.theme ?? "system" }} />
         <PasswordForm />
         <TwoFactorCard enabled={!!user.twoFactorEnabled} />
         <SessionsCard />

@@ -4,10 +4,11 @@ import { storage } from "../storage";
 import { getExtractionProvider } from "../ai";
 import { ExtractionSchema, PROMPT_VERSION } from "../ai/schema";
 import { runChecks } from "../ai/checks";
+import { automationSettings, decideExpense } from "../automation/pipeline";
+import { notifyByPreference } from "../automation/notify";
 import { estimateCostUsd } from "../ai/pricing";
 import { monthToDateCostUsd, resolveAiAccess } from "../ai/usage";
 import { upsertExpenseFromExtraction } from "../expenses/service";
-import { notify } from "../notify";
 import { reserveUsage, commitUsage, releaseUsage, quotaMessage } from "../billing/entitlements";
 import { scansForPages } from "@/lib/plans";
 import type { Prisma } from "@/generated/prisma/client";
@@ -37,6 +38,7 @@ async function runExtraction(data: ExtractionData, attempt: number, usage: { key
   const doc = await db.document.findFirst({ where: { id: documentId, organizationId: orgId }, include: { gmailMessage: true } });
   if (!doc) throw new PermanentError("Document introuvable");
   await db.aIProcessingJob.update({ where: { id: aiJobId }, data: { status: "running", attempts: attempt, startedAt: new Date(), progress: 10 } });
+  await db.document.update({ where: { id: documentId }, data: { processingStage: "PREPROCESSING", processingStartedAt: doc.processingStartedAt ?? new Date() } });
   await db.documentEvent.create({ data: { documentId, type: "analysis_started", message: `Analyse lancée (tentative ${attempt})` } });
 
   const org = await db.organization.findUniqueOrThrow({ where: { id: orgId } });
@@ -70,7 +72,7 @@ async function runExtraction(data: ExtractionData, attempt: number, usage: { key
       // Quota reached: no API call. The document stays readable and editable; analysis is paused (shown in the inbox with a retry).
       const msg = quotaMessage("scan", reservation);
       await db.aIProcessingJob.update({ where: { id: aiJobId }, data: { status: "skipped", progress: 0, error: msg, finishedAt: new Date() } });
-      await db.document.update({ where: { id: documentId }, data: { status: "ERROR", errorMessage: msg } });
+      await db.document.update({ where: { id: documentId }, data: { status: "ERROR", processingStage: "ERROR", errorMessage: msg } });
       await db.documentEvent.create({ data: { documentId, type: "quota_paused", message: msg } });
       return;
     }
@@ -78,6 +80,7 @@ async function runExtraction(data: ExtractionData, attempt: number, usage: { key
     if (!reservation.duplicate)
       await db.documentEvent.create({ data: { documentId, type: "usage_reserved", message: `${credits} crédit${credits > 1 ? "s" : ""} de scan réservé${credits > 1 ? "s" : ""} (${doc.pageCount} page${doc.pageCount > 1 ? "s" : ""})${reservation.enforced ? "" : " — non décompté du quota"}` } });
     await db.aIProcessingJob.update({ where: { id: aiJobId }, data: { progress: 40 } });
+    await db.document.update({ where: { id: documentId }, data: { processingStage: "ANALYZING" } });
     try {
       const res = await getExtractionProvider().extract({ files: [{ mimeType, data: buf }], categories, baseCurrency: org.baseCurrency, model: access.model, apiKey });
       raw = stripCardNumber(res.extraction);
@@ -93,26 +96,28 @@ async function runExtraction(data: ExtractionData, attempt: number, usage: { key
   }
 
   const extraction = ExtractionSchema.parse(raw);
+  await db.document.update({ where: { id: documentId }, data: { processingStage: "EXTRACTED" } });
   const { checks, reviewRequired } = runChecks(extraction, { reviewThreshold: access.reviewThreshold });
   await db.documentExtraction.create({
     data: { documentId, provider, model, promptVersion: PROMPT_VERSION, rawJson: extraction as unknown as Prisma.InputJsonValue, overallConfidence: extraction.confidence.overall.toFixed(3), checks: checks as unknown as Prisma.InputJsonValue, warnings: extraction.warnings, reviewRequired },
   });
   await db.aIProcessingJob.update({ where: { id: aiJobId }, data: { progress: 80 } });
+  await db.document.update({ where: { id: documentId }, data: { processingStage: "CHECKING" } });
 
   if (!extraction.is_expense_document) {
-    await db.document.update({ where: { id: documentId }, data: { status: "NEEDS_REVIEW", errorMessage: "Non reconnu comme un justificatif de dépense" } });
+    // Not proof of a purchase: no expense is created; the user decides (delete or enter manually).
+    await db.document.update({ where: { id: documentId }, data: { status: "NEEDS_REVIEW", processingStage: "COMPLETED", processingFinishedAt: new Date(), errorMessage: "Non reconnu comme un justificatif de dépense" } });
+    const last = await db.documentExtraction.findFirst({ where: { documentId }, orderBy: { createdAt: "desc" } });
+    if (last) await db.documentExtraction.update({ where: { id: last.id }, data: { decision: "CORRECTION_REQUIRED", issues: [{ code: "not_expense", field: "document", severity: "blocking", resolution: "correction", title: "Ce document n'est pas une dépense", message: "Il ne ressemble pas à un justificatif d'achat." }] } });
+    if (doc.uploadedById) await notifyByPreference(orgId, doc.uploadedById, "action", { type: "needs_review", title: "Document non reconnu", body: "Ce document ne ressemble pas à un justificatif de dépense.", href: "/inbox?tab=attention" });
   } else {
-    const { expense } = await upsertExpenseFromExtraction({ orgId, documentId, ownerId: doc.uploadedById ?? (await ownerFallback(orgId)), extraction, reviewRequired, gmailSender: doc.gmailMessage?.fromAddress });
-    await db.document.update({ where: { id: documentId }, data: { status: expense.status === "DUPLICATE_SUSPECTED" ? "DUPLICATE_SUSPECTED" : reviewRequired ? "NEEDS_REVIEW" : "READY", errorMessage: null } });
-    if (doc.uploadedById)
-      await notify(orgId, [doc.uploadedById], {
-        type: reviewRequired ? "needs_review" : expense.status === "DUPLICATE_SUSPECTED" ? "duplicate" : "analyzed",
-        title: expense.status === "DUPLICATE_SUSPECTED" ? `Doublon possible : ${expense.merchantName ?? "justificatif"}` : reviewRequired ? `À vérifier : ${expense.merchantName ?? "justificatif"}` : `Analysé : ${expense.merchantName ?? "justificatif"}`,
-        href: `/expenses/${expense.id}`,
-      });
+    const settings = await automationSettings(orgId);
+    const { expense } = await upsertExpenseFromExtraction({ orgId, documentId, ownerId: doc.uploadedById ?? (await ownerFallback(orgId)), extraction, reviewRequired, gmailSender: doc.gmailMessage?.fromAddress, autoCategorize: settings.autoCategorize, duplicateDetection: settings.duplicateDetection });
+    // Validation engine: score + essential controls + organisation rules → decision (auto-validated, review, correction…)
+    await decideExpense(orgId, expense.id, { notify: true });
   }
   await db.aIProcessingJob.update({ where: { id: aiJobId }, data: { status: "succeeded", progress: 100, finishedAt: new Date() } });
-  await db.documentEvent.create({ data: { documentId, type: "analysis_done", message: provider === "cache" ? "Analyse réutilisée depuis le cache (aucun appel API)" : `Analysé avec ${model}` } });
+  await db.documentEvent.create({ data: { documentId, type: "analysis_done", message: provider === "cache" ? "Analyse réutilisée depuis le cache (aucun appel API)" : `Analysé avec ${model} (${PROMPT_VERSION})` } });
 }
 
 async function ownerFallback(orgId: string) {
@@ -124,10 +129,11 @@ export async function markExtractionFailed(data: { orgId: string; documentId: st
   const job = await db.aIProcessingJob.findUnique({ where: { id: data.aiJobId } });
   const history = [...((job?.errorHistory as { at: string; message: string }[] | null) ?? []), { at: new Date().toISOString(), message: err.message.slice(0, 500) }];
   await db.aIProcessingJob.update({ where: { id: data.aiJobId }, data: { status: final ? "failed" : "queued", error: err.message.slice(0, 500), errorHistory: history } });
+  if (!final) await db.document.update({ where: { id: data.documentId }, data: { processingStage: "QUEUED" } }).catch(() => undefined);
   await db.documentEvent.create({ data: { documentId: data.documentId, type: "analysis_error", message: err.message.slice(0, 500) } });
   if (final) {
-    const doc = await db.document.update({ where: { id: data.documentId }, data: { status: "ERROR", errorMessage: err.message.slice(0, 500) } });
-    if (doc.uploadedById) await notify(data.orgId, [doc.uploadedById], { type: "analysis_error", title: "Échec de l'analyse", body: err.message.slice(0, 200), href: `/inbox?doc=${doc.id}` });
+    const doc = await db.document.update({ where: { id: data.documentId }, data: { status: "ERROR", processingStage: "ERROR", processingFinishedAt: new Date(), errorMessage: err.message.slice(0, 500) } });
+    if (doc.uploadedById) await notifyByPreference(data.orgId, doc.uploadedById, "essential", { type: "analysis_error", title: "Échec de l'analyse", body: err.message.slice(0, 200), href: "/inbox?tab=errors" });
   }
 }
 

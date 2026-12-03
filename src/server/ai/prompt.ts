@@ -15,6 +15,9 @@ Rules:
 - card_last_four: only the last 4 digits if printed; never return more digits.
 - classification.category MUST be one of: ${categories.join(", ")}.
 - Dates as YYYY-MM-DD. For ambiguous formats like 03/04/2026, use the country's convention and add a warning.
+- quality.multiple_transactions: true when several separate purchases appear on one document (e.g. two receipts photographed together).
+- quality.illegible_fields: list every field you could not read with certainty. quality.total_candidates: when two or more amounts could be the final total (e.g. before/after service charge), list the other plausible ones; otherwise [].
+- quality.evidence: copy the short exact text each value was read from (keep the original language); null if absent. Never paraphrase.
 - confidence values are your honest estimate (0–1). Set review_required=true if overall < 0.85, currency or total is uncertain, the arithmetic doesn't add up, or anything is illegible.
 - The organization's reference currency is ${baseCurrency}; do NOT convert amounts — report them in the document's currency.
 

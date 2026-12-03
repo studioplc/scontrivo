@@ -358,8 +358,8 @@ async function main() {
   for (const src of dupSources) {
     number++;
     const orig = await db.expense.findUniqueOrThrow({ where: { id: src.id } });
-    const { id: _id, number: _n, createdAt: _c, updatedAt: _u, taxBreakdown, ...rest } = orig;
-    const copy = await db.expense.create({ data: { ...rest, taxBreakdown: taxBreakdown ?? undefined, number, status: "DUPLICATE_SUSPECTED", fxLocked: false, validatedAt: null, validatedById: null, reimbursementStatus: rest.isPersonal || rest.isCompanyPaid ? "NOT_REIMBURSABLE" : "PENDING", createdAt: new Date(), revisions: { create: { source: "ai", changes: { created: { from: null, to: "AI extraction (demo)" } } } } } });
+    const { id: _id, number: _n, createdAt: _c, updatedAt: _u, taxBreakdown, reviewIssues: _ri, ...rest } = orig;
+    const copy = await db.expense.create({ data: { ...rest, taxBreakdown: taxBreakdown ?? undefined, number, status: "DUPLICATE_SUSPECTED", validationStatus: "REVIEW_REQUIRED", fxLocked: false, validatedAt: null, validatedById: null, reimbursementStatus: rest.isPersonal || rest.isCompanyPaid ? "NOT_REIMBURSABLE" : "PENDING", createdAt: new Date(), revisions: { create: { source: "ai", changes: { created: { from: null, to: "AI extraction (demo)" } } } } } });
     const [a, b] = [src.id, copy.id].sort();
     await db.duplicateCandidate.create({ data: { organizationId: orgId, expenseAId: a!, expenseBId: b!, kind: "PROBABLE", score: "0.850", reasons: ["Same merchant", "Same amount", "Same date"] } });
     created.push({ id: copy.id, plan: src.plan, status: "DUPLICATE_SUSPECTED", reimb: "PENDING", number });

@@ -26,7 +26,7 @@ async function create(formData: FormData) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
   const name = String(formData.get("name") ?? "").trim().slice(0, 80);
-  const currency = String(formData.get("currency") ?? "HKD");
+  const currency = String(formData.get("currency") ?? "EUR");
   if (!name || !CURRENCIES.some((c) => c.code === currency)) return;
   const org = await createOrganization(session.user.id, { name, baseCurrency: currency, timezone: (TIMEZONE_SET.has(String(formData.get("timezone"))) ? String(formData.get("timezone")) : "Europe/Paris") });
   await audit({ orgId: org.id, userId: session.user.id, action: "organization.created", entityType: "Organization", entityId: org.id });
@@ -52,7 +52,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
         )}
         <Field label="Nom de l’entreprise ou de l’espace"><Input name="name" required placeholder="Acme Trading SARL" autoFocus /></Field>
         <Field label="Devise de référence" hint="Toutes les dépenses sont converties dans cette devise. Dollar de Hong Kong par défaut.">
-          <NativeSelect name="currency" defaultValue="HKD">{CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.name}</option>)}</NativeSelect>
+          <NativeSelect name="currency" defaultValue="EUR">{CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.name}</option>)}</NativeSelect>
         </Field>
         <Field label="Fuseau horaire"><TimezoneSelect name="timezone" defaultValue="Europe/Paris" /></Field>
         <Button className="w-full" size="lg">Créer l’espace de travail</Button>

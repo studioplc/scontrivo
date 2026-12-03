@@ -20,11 +20,14 @@ export function queue(name: string) {
 /** Idempotent: jobId = document id, so double-clicking "analyse" never double-bills. */
 export async function enqueueExtraction(orgId: string, documentId: string, opts?: { force?: boolean }) {
   const job = await db.aIProcessingJob.create({ data: { organizationId: orgId, documentId, status: "queued" } });
-  await db.document.update({ where: { id: documentId }, data: { status: "PROCESSING" } });
+  await db.document.update({ where: { id: documentId }, data: { status: "PROCESSING", processingStage: "QUEUED", processingFinishedAt: null } });
+  // Settings › Traitement & automatisation › "Nouvelle tentative automatique": 4 attempts with exponential backoff, or a single one.
+  const settings = await db.organizationSettings.findUnique({ where: { organizationId: orgId }, select: { autoRetry: true } });
+  const attempts = settings?.autoRetry === false ? 1 : 4;
   const jobId = opts?.force ? `${documentId}-${job.id}` : `extract-${documentId}`;
   const existing = await queue(QUEUE.extract).getJob(jobId);
   if (existing && !(await existing.isCompleted()) && !(await existing.isFailed())) return job;
   if (existing) await existing.remove().catch(() => undefined);
-  await queue(QUEUE.extract).add("extract", { orgId, documentId, aiJobId: job.id, force: !!opts?.force }, { jobId });
+  await queue(QUEUE.extract).add("extract", { orgId, documentId, aiJobId: job.id, force: !!opts?.force }, { jobId, attempts });
   return job;
 }

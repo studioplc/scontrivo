@@ -74,7 +74,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       {(kpis.needsReview > 0 || kpis.processing > 0) && (
         <div className="flex flex-wrap gap-2">
-          {kpis.needsReview > 0 && <Alert href="/inbox?tab=review" icon={FileWarning} tone="warning" text={`${kpis.needsReview} justificatif${kpis.needsReview > 1 ? "s" : ""} à vérifier`} />}
+          {kpis.needsReview > 0 && <Alert href="/inbox?tab=attention" icon={FileWarning} tone="warning" text={`${kpis.needsReview} justificatif${kpis.needsReview > 1 ? "s" : ""} à vérifier`} />}
           {kpis.processing > 0 && <Alert href="/inbox?tab=processing" icon={Loader2} tone="brand" text={`${kpis.processing} en cours d’analyse`} spin />}
         </div>
       )}
@@ -119,7 +119,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 }
 
 function greeting() {
-  const h = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: "Asia/Hong_Kong" }).format(new Date()));
+  const h = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: "Europe/Paris" }).format(new Date()));
   return h >= 5 && h < 18 ? "Bonjour" : "Bonsoir";
 }
 

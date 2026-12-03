@@ -12,7 +12,7 @@ import { isSuperAdminEmail } from "@/server/admin-emails";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requirePageContext();
   const [inboxCount, memberships, usage] = await Promise.all([
-    db.document.count({ where: { organizationId: ctx.orgId, status: { in: ["NEEDS_REVIEW", "READY", "DUPLICATE_SUSPECTED", "ERROR", "PROCESSING", "RECEIVED"] }, isPrimary: true, ...(ctx.can("expense:read:all") ? {} : { uploadedById: ctx.userId }) } }),
+    db.document.count({ where: { organizationId: ctx.orgId, status: { in: ["NEEDS_REVIEW", "READY", "DUPLICATE_SUSPECTED", "ERROR"] }, isPrimary: true, ...(ctx.can("expense:read:all") ? {} : { uploadedById: ctx.userId }) } }),
     db.organizationMember.findMany({ where: { userId: ctx.userId, isActive: true }, include: { organization: { select: { id: true, name: true } } } }),
     scanUsageBadge(ctx.orgId).catch(() => null),
   ]);

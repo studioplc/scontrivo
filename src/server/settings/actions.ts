@@ -468,3 +468,44 @@ export async function acceptInvitation(token: string) {
     await audit({ orgId: inv.organizationId, userId: session.user.id, action: "user.invitation_accepted", entityId: inv.id });
   });
 }
+
+// ───────────────────────────── Processing & automation ─────────────────────────────
+
+const AutomationInput = z.object({
+  processingMode: z.enum(["AUTOPILOT", "SMART_REVIEW", "MANUAL_REVIEW"]),
+  autoAnalyze: z.boolean(),
+  autoCategorize: z.boolean(),
+  autoConvert: z.boolean(),
+  duplicateDetection: z.boolean(),
+  autoRetry: z.boolean(),
+  autoValidateScore: z.number().int().min(50).max(100),
+  reviewScore: z.number().int().min(0).max(100),
+  reviewAboveAmount: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Montant invalide").nullable(),
+  reviewCategoryIds: z.array(z.string().uuid()).max(200),
+  reviewMerchantIds: z.array(z.string().uuid()).max(500),
+  reviewCreditNotes: z.boolean(),
+}).refine((v) => v.reviewScore <= v.autoValidateScore, { message: "Le seuil de correction doit être inférieur ou égal au seuil de validation automatique" });
+
+/** Changing the mode never touches expenses that are already validated: it only applies to the next documents. */
+export async function updateAutomationSettings(input: z.input<typeof AutomationInput>) {
+  return action(async () => {
+    const ctx = await requireContext("settings:org");
+    const v = AutomationInput.parse(input);
+    const [cats, merchants] = await Promise.all([
+      db.category.count({ where: { organizationId: ctx.orgId, id: { in: v.reviewCategoryIds } } }),
+      db.merchant.count({ where: { organizationId: ctx.orgId, id: { in: v.reviewMerchantIds } } }),
+    ]);
+    if (cats !== v.reviewCategoryIds.length || merchants !== v.reviewMerchantIds.length) throw new Error("Référence invalide");
+    await db.organizationSettings.upsert({ where: { organizationId: ctx.orgId }, create: { organizationId: ctx.orgId, ...v }, update: v });
+    await audit({ orgId: ctx.orgId, userId: ctx.userId, action: "settings.automation_updated", metadata: { ...v, reviewCategoryIds: v.reviewCategoryIds.length, reviewMerchantIds: v.reviewMerchantIds.length } });
+    revalidatePath("/settings/automation");
+  }, "Paramètres d’automatisation enregistrés");
+}
+
+export async function updateNotifyMode(mode: string) {
+  return action(async () => {
+    const ctx = await requireContext();
+    const notifyMode = z.enum(["ALL", "ANOMALIES", "DAILY_DIGEST", "WEEKLY_DIGEST", "ESSENTIAL_ONLY"]).parse(mode);
+    await db.userSettings.upsert({ where: { userId: ctx.userId }, create: { userId: ctx.userId, notifyMode }, update: { notifyMode } });
+  }, "Préférence enregistrée");
+}

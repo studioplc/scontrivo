@@ -97,6 +97,14 @@ async function patch(id: string, p: Partial<QueueItem>) {
 
 let flushing = false;
 /** Uploads pending items sequentially. Returns number uploaded. */
+type Uploaded = { documentId: string; exactDuplicateOf: string | null };
+const uploadedListeners = new Set<(clientId: string, r: Uploaded) => void>();
+/** Called once per item successfully sent to the server (clientId = queue item id). */
+export function onUploaded(cb: (clientId: string, r: Uploaded) => void) {
+  uploadedListeners.add(cb);
+  return () => { uploadedListeners.delete(cb); };
+}
+
 export async function flush(opts?: { includeFailed?: boolean }): Promise<number> {
   if (flushing || (typeof navigator !== "undefined" && !navigator.onLine)) return 0;
   flushing = true;
@@ -117,7 +125,9 @@ export async function flush(opts?: { includeFailed?: boolean }): Promise<number>
         if (item.longitude != null) fd.set("longitude", String(item.longitude));
         const res = await fetch("/api/documents", { method: "POST", body: fd });
         if (res.ok) {
+          const body = (await res.json().catch(() => null)) as { id?: string; exactDuplicateOf?: string | null } | null;
           await remove(item.id);
+          if (body?.id) for (const cb of uploadedListeners) cb(item.id, { documentId: body.id, exactDuplicateOf: body.exactDuplicateOf ?? null });
           done++;
           continue;
         }

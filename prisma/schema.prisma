@@ -164,6 +164,7 @@ model Organization {
   driveFiles     GoogleDriveFile[]
   gmailMessages  GmailMessage[]
   duplicates     DuplicateCandidate[]
+  corrections    CorrectionLog[]
   reimbursements Reimbursement[]
   backups        BackupRecord[]
   billingCustomer     BillingCustomer?
@@ -212,6 +213,8 @@ model UserSettings {
   notifyInApp   Boolean @default(true)
   notifyEmail   Boolean @default(false)
   notifyPush    Boolean @default(false)
+  notifyMode    NotifyMode @default(ANOMALIES)
+  lastDigestAt  DateTime?
   expenseColumns Json?
 }
 
@@ -244,6 +247,19 @@ model OrganizationSettings {
   driveFolderTemplate String  @default("{year}/{month_num}-{month_name}/{category}")
   driveFileTemplate   String  @default("{date}_{merchant}_{currency}-{amount}_{ref}")
   driveCopyOptimized  Boolean @default(false)
+  // Processing & automation (Settings › Traitement & automatisation)
+  processingMode       ProcessingMode @default(SMART_REVIEW)
+  autoAnalyze          Boolean  @default(true)
+  autoCategorize       Boolean  @default(true)
+  autoConvert          Boolean  @default(true)
+  duplicateDetection   Boolean  @default(true)
+  autoRetry            Boolean  @default(true)
+  autoValidateScore    Int      @default(95)  // ≥ → auto-validation possible
+  reviewScore          Int      @default(75)  // < → correction required
+  reviewAboveAmount    Decimal? @db.Decimal(18, 2) // in the organisation's base currency
+  reviewCategoryIds    String[] @default([])
+  reviewMerchantIds    String[] @default([])
+  reviewCreditNotes    Boolean  @default(true)
   // Reimbursement & export
   reimbursementPolicy String?
   exportPreferences   Json?
@@ -453,6 +469,42 @@ enum AnalysisStatus {
   ERROR
 }
 
+enum ProcessingStage {
+  RECEIVED
+  QUEUED
+  PREPROCESSING
+  ANALYZING
+  EXTRACTED
+  CHECKING
+  COMPLETED
+  ERROR
+}
+
+/** Outcome of the validation engine — independent from the document processing stage and from reimbursement. */
+enum ValidationStatus {
+  PENDING
+  AUTO_VALIDATED
+  MANUALLY_VALIDATED
+  REVIEW_REQUIRED
+  CORRECTION_REQUIRED
+  DUPLICATE_DETECTED
+  REJECTED
+}
+
+enum ProcessingMode {
+  AUTOPILOT
+  SMART_REVIEW
+  MANUAL_REVIEW
+}
+
+enum NotifyMode {
+  ALL
+  ANOMALIES
+  DAILY_DIGEST
+  WEEKLY_DIGEST
+  ESSENTIAL_ONLY
+}
+
 enum SyncStatus {
   NOT_CONFIGURED
   PENDING
@@ -485,6 +537,10 @@ model Document {
   height           Int?
   blurScore        Float?
   status           AnalysisStatus @default(RECEIVED)
+  processingStage  ProcessingStage @default(RECEIVED)
+  processingStartedAt DateTime?
+  processingFinishedAt DateTime?
+  duplicateOfExpenseId String?     // exact duplicate (same file) of an existing expense: no second expense is created
   driveStatus      SyncStatus     @default(NOT_CONFIGURED)
   clientCaptureId  String?        // idempotency key from the offline queue
   latitude         Decimal?       @db.Decimal(9, 6)
@@ -543,6 +599,13 @@ model DocumentExtraction {
   checks       Json     // deterministic checks (arithmetic, currency…) results
   warnings     String[] @default([])
   reviewRequired Boolean @default(false)
+  // Validation engine (src/server/automation/engine.ts) — kept per run for traceability
+  reliabilityScore Int?
+  decision       String?  // ValidationStatus decided for this run
+  processingMode String?
+  engineVersion  String?
+  issues         Json?    // [{ code, field, severity, message, blocking, options? }]
+  scoreBreakdown Json?
   createdAt    DateTime @default(now())
 
   @@index([documentId, createdAt])
@@ -577,6 +640,9 @@ model Expense {
   ownerId          String
   owner            User           @relation("ExpenseOwner", fields: [ownerId], references: [id])
   status           AnalysisStatus @default(NEEDS_REVIEW)
+  validationStatus ValidationStatus @default(PENDING)
+  reliabilityScore Int?
+  reviewIssues     Json?          // open issues from the last engine run, shown as targeted fixes
   documentType     String?        // receipt | invoice | hotel_folio | flight_ticket …
   merchantId       String?
   merchant         Merchant?      @relation(fields: [merchantId], references: [id], onDelete: SetNull)
@@ -652,6 +718,7 @@ model Expense {
   @@unique([organizationId, number])
   @@index([organizationId, transactionDate])
   @@index([organizationId, status])
+  @@index([organizationId, validationStatus])
   @@index([organizationId, merchantId])
   @@index([organizationId, categoryId])
   @@index([organizationId, reimbursementStatus])
@@ -687,6 +754,25 @@ model ExpenseRevision {
   createdAt DateTime @default(now())
 
   @@index([expenseId, createdAt])
+}
+
+/** Every human correction of a value proposed by the AI or a rule — feeds per-organisation learning. Never shared across organisations. */
+model CorrectionLog {
+  id             String   @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  expenseId      String?
+  userId         String?
+  field          String
+  fromValue      String?
+  toValue        String?
+  merchantName   String?
+  documentType   String?
+  afterAutoValidation Boolean @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, field])
 }
 
 model ExpenseComment {
