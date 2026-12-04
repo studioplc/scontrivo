@@ -1,31 +1,44 @@
-import { BRAND } from "@/lib/brand";
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Scontrivo mark: four viewfinder corners around a check mark.
- * `tone="brand"` = white mark on an Electric tile (app icon); `tone="plain"` = Electric strokes, no tile.
+ * DolceBazar mark: a "D" whose left edge is a torn receipt edge, with the emerald "dolce" dot at its centre.
+ * `tone="brand"` = white D on the violet gradient tile (app icon); `tone="plain"` = violet D, no tile.
+ * Keep in sync with scripts/brand-assets.mjs (icons, favicons, SVG lockups).
  */
+const MARK_D = "M10.4 7H15.6a9 9 0 0 1 0 18H10.4l-1.7-2.25 1.7-2.25-1.7-2.25 1.7-2.25-1.7-2.25 1.7-2.25-1.7-2.25 1.7-2.25z";
+export const LOGO_DOT = "#10B981";
+
 export function LogoMark({ className, tone = "brand" }: { className?: string; tone?: "brand" | "plain" }) {
-  const stroke = tone === "brand" ? "#fff" : "currentColor";
+  const id = useId();
   return (
     <svg viewBox="0 0 32 32" className={cn("size-8 shrink-0", className)} aria-hidden fill="none">
-      {tone === "brand" && <rect width="32" height="32" rx="9" fill="var(--brand)" />}
-      <g stroke={stroke} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M8 12.5V10a2 2 0 0 1 2-2h2.5M19.5 8H22a2 2 0 0 1 2 2v2.5M24 19.5V22a2 2 0 0 1-2 2h-2.5M12.5 24H10a2 2 0 0 1-2-2v-2.5" />
-        <path d="m11.8 16.2 2.9 2.9 5.6-6" />
+      {tone === "brand" && (
+        <>
+          <defs>
+            <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#7A6CFF" />
+              <stop offset="1" stopColor="#5544E8" />
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="9" fill={`url(#${id})`} />
+        </>
+      )}
+      <g transform="translate(-0.4 0)">
+        <path d={MARK_D} fill={tone === "brand" ? "#fff" : "var(--brand)"} />
+        <circle cx="15.6" cy="16" r="3.4" fill={LOGO_DOT} />
       </g>
     </svg>
   );
 }
 
-/** Lowercase wordmark followed by a round emerald dot: "scontrivo●". The dot is drawn (not a font period) so it stays visible on dark backgrounds. */
-export const LOGO_DOT = "#10B981";
+/** "DolceBazar●": "Dolce" medium, "Bazar" bold, then the drawn emerald dot (stays visible on dark backgrounds). */
 export function Wordmark({ className }: { className?: string }) {
-  const name = BRAND.name.toLowerCase();
   return (
-    <span className={cn("inline-flex items-baseline text-[22px] font-semibold leading-none tracking-[-0.035em]", className)}>
-      {name}
-      <span aria-hidden className="ml-[0.06em] inline-block size-[0.26em] shrink-0 rounded-full" style={{ background: LOGO_DOT }} />
+    <span className={cn("inline-flex items-baseline text-[22px] leading-none tracking-[-0.03em]", className)} aria-label="DolceBazar">
+      <span className="font-medium">Dolce</span>
+      <span className="font-bold">Bazar</span>
+      <span aria-hidden className="ml-[0.08em] inline-block size-[0.26em] shrink-0 rounded-full" style={{ background: LOGO_DOT }} />
     </span>
   );
 }

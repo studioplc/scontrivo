@@ -1,4 +1,4 @@
-# Scontrivo
+# DolceBazar
 
 **Capture anything. Understand everything. Organize automatically.**
 

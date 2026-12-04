@@ -1,4 +1,4 @@
-// Scontrivo — PostgreSQL data model
+// DolceBazar — PostgreSQL data model
 // Conventions:
 //  - Every tenant-owned row carries organizationId and is always queried through it (see src/server/tenancy.ts).
 //  - Money is stored as DECIMAL, never float. Amounts: Decimal(18,4). Exchange rates: Decimal(24,10).
@@ -1200,7 +1200,7 @@ model BackupRecord {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Billing (Scontrivo plans). Plans / versions / prices live in code (src/lib/plans.ts);
+// Billing (DolceBazar plans). Plans / versions / prices live in code (src/lib/plans.ts);
 // provider price IDs are server-side env (src/server/billing/prices.ts). Not to be confused with
 // `Subscription` above (detected recurring merchant charges).
 // ─────────────────────────────────────────────────────────────

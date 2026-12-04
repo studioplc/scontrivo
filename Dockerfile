@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Scontrivo — one build, two runtime targets:
+# DolceBazar — one build, two runtime targets:
 #   web    → Next.js standalone server
 #   worker → background jobs, also used for migrations / seed / maintenance (has prisma CLI + tsx)
 ARG NODE_VERSION=24-bookworm-slim

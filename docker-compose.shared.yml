@@ -1,5 +1,5 @@
 # Variant for a VPS that already runs another site with its own reverse proxy (Nginx, Apache, Caddy, Traefik…).
-# Scontrivo then does NOT take ports 80/443: Caddy is disabled and the web app listens on 127.0.0.1 only.
+# DolceBazar then does NOT take ports 80/443: Caddy is disabled and the web app listens on 127.0.0.1 only.
 #   docker compose -f docker-compose.yml -f docker-compose.shared.yml up -d --build
 # Then add a virtual host for depenses.<domain> in the existing proxy → http://127.0.0.1:${WEB_PORT:-3100}
 # (see docs/DEPLOY_OVH.md, "VPS déjà en production").

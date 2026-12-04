@@ -26,7 +26,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
             </div>
           </div>
           <p className="max-w-md text-3xl font-semibold leading-tight tracking-tight">{BRAND.tagline}</p>
-          <p className="mt-3 max-w-md text-white/70">Photographiez un reçu ou importez un PDF. Scontrivo extrait les informations, convertit les devises et classe vos dépenses — vous vérifiez et validez.</p>
+          <p className="mt-3 max-w-md text-white/70">Photographiez un reçu ou importez un PDF. DolceBazar extrait les informations, convertit les devises et classe vos dépenses — vous vérifiez et validez.</p>
         </div>
       </div>
     </div>

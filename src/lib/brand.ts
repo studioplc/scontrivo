@@ -1,14 +1,14 @@
-/** Scontrivo brand. Name/colours can still be overridden at build time for a white-label install. */
+/** DolceBazar brand. Name/colours can still be overridden at build time for a white-label install. */
 export const BRAND = {
-  name: process.env.NEXT_PUBLIC_BRAND_NAME ?? "Scontrivo",
-  short: process.env.NEXT_PUBLIC_BRAND_SHORT ?? "Scontrivo",
+  name: process.env.NEXT_PUBLIC_BRAND_NAME ?? "DolceBazar",
+  short: process.env.NEXT_PUBLIC_BRAND_SHORT ?? "DolceBazar",
   /** Main signature (EN) and functional signature. */
   signature: "Your expenses. On autopilot.",
   functional: "Capture. Understand. Done.",
   /** In-app tagline (the app UI is French). */
-  tagline: "Photographiez. Scontrivo s’occupe du reste.",
+  tagline: "Photographiez. DolceBazar s’occupe du reste.",
   themeColor: "#6558F5",
-  domain: "scontrivo.com", // target domain — availability to be confirmed before purchase
+  domain: "dolcebazar.com", // target domain — availability to be confirmed before purchase
 };
 
 /** Brand palette (brand book v1.1). CSS tokens in globals.css mirror these values. */

@@ -16,7 +16,7 @@ export default async function AutomationPage() {
   ]);
   return (
     <>
-      <PageHeader title="Traitement & automatisation" description="Photographiez, puis oubliez : choisissez jusqu’où Scontrivo traite vos justificatifs sans vous." />
+      <PageHeader title="Traitement & automatisation" description="Photographiez, puis oubliez : choisissez jusqu’où DolceBazar traite vos justificatifs sans vous." />
       <div className="space-y-6">
         <AutomationPerformance s={stats} />
         <AutomationSettingsForm

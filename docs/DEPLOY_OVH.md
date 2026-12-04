@@ -52,7 +52,7 @@ Never run `pnpm db:seed:demo` on a production server (the script refuses `NODE_E
 
 ### VPS déjà en production (cohabitation avec une autre application)
 
-When the VPS already serves another site, keep its reverse proxy in charge of ports 80/443 and run Scontrivo beside it, fully isolated: its own containers, its own Postgres and Redis (the existing app's database is never touched), its own Docker networks and volumes, prefixed `smart-expenses_`.
+When the VPS already serves another site, keep its reverse proxy in charge of ports 80/443 and run DolceBazar beside it, fully isolated: its own containers, its own Postgres and Redis (the existing app's database is never touched), its own Docker networks and volumes, prefixed `smart-expenses_`.
 
 Before installing, check the headroom (the stack needs about 1.5 GB RAM and a few GB of disk, plus document storage):
 

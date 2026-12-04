@@ -1,5 +1,5 @@
 /**
- * Scontrivo commercial offer — the single source of truth for plans, prices, quotas and features.
+ * DolceBazar commercial offer — the single source of truth for plans, prices, quotas and features.
  * Used by the landing page, /pricing, /checkout, Settings → Billing and the server-side entitlement checks.
  * Never hard-code a price or quota elsewhere.
  *
@@ -151,8 +151,8 @@ export const CREDIT_PACKS = [
 
 /**
  * Competitor benchmark — digital scan volumes and list prices only, in USD (the competitor's own currency).
- * Not shown on the site since Scontrivo prices moved to euros (no like-for-like currency comparison).
- * Rows are the competitor tier closest to each Scontrivo plan; since the 2026-12 grid Scontrivo includes twice the scans.
+ * Not shown on the site since DolceBazar prices moved to euros (no like-for-like currency comparison).
+ * Rows are the competitor tier closest to each DolceBazar plan; since the 2026-12 grid DolceBazar includes twice the scans.
  * Source checked on the date below; re-check the canonical page before any campaign.
  */
 export const COMPETITOR_BENCHMARK = {
@@ -167,7 +167,7 @@ export const COMPETITOR_BENCHMARK = {
   ],
 };
 
-/** Saving of a Scontrivo plan vs. its benchmark row, as a percentage with one decimal (e.g. 55.7). */
+/** Saving of a DolceBazar plan vs. its benchmark row, as a percentage with one decimal (e.g. 55.7). */
 export function benchmarkSavingPct(row: (typeof COMPETITOR_BENCHMARK.rows)[number], interval: BillingInterval) {
   const ours = PLANS[row.plan].price[interval];
   const theirs = interval === "month" ? row.monthly : row.yearly;

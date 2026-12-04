@@ -4,26 +4,26 @@
  */
 const en = {
   meta: {
-    title: "Scontrivo — AI Receipt Scanner & Expense Management",
+    title: "DolceBazar — AI Receipt Scanner & Expense Management",
     description:
-      "Capture receipts and invoices, let AI extract the details, manage expenses in multiple currencies and export clean reports. Start free with Scontrivo.",
-    ogAlt: "Scontrivo — a receipt turned into a structured expense",
+      "Capture receipts and invoices, let AI extract the details, manage expenses in multiple currencies and export clean reports. Start free with DolceBazar.",
+    ogAlt: "DolceBazar — a receipt turned into a structured expense",
     pages: {
       pricing: {
-        title: "Pricing — Scontrivo",
+        title: "Pricing — DolceBazar",
         description: "Simple plans in euros: start free with AI receipt scans every month, upgrade when you need more. Monthly or yearly billing.",
       },
       features: {
-        title: "Features — Scontrivo",
+        title: "Features — DolceBazar",
         description: "AI receipt and invoice extraction, mobile capture, multi-currency with historical rates, Mistral AI, reports and analytics.",
       },
       security: {
-        title: "Security & data processing — Scontrivo",
+        title: "Security & data processing — DolceBazar",
         description: "Where your documents are stored, what is sent to Mistral AI for analysis, how secrets are encrypted and how you stay in control.",
       },
-      terms: { title: "Terms of Service (draft) — Scontrivo", description: "Draft terms of service for Scontrivo." },
-      privacy: { title: "Privacy Policy (draft) — Scontrivo", description: "Draft privacy policy for Scontrivo." },
-      cookies: { title: "Cookie Policy (draft) — Scontrivo", description: "Draft cookie policy for Scontrivo." },
+      terms: { title: "Terms of Service (draft) — DolceBazar", description: "Draft terms of service for DolceBazar." },
+      privacy: { title: "Privacy Policy (draft) — DolceBazar", description: "Draft privacy policy for DolceBazar." },
+      cookies: { title: "Cookie Policy (draft) — DolceBazar", description: "Draft cookie policy for DolceBazar." },
     },
   },
   common: {
@@ -48,7 +48,7 @@ const en = {
     openMenu: "Open menu",
     closeMenu: "Close menu",
     language: "Language",
-    home: "Scontrivo home",
+    home: "DolceBazar home",
     mainNav: "Main",
   },
   hero: {
@@ -56,11 +56,11 @@ const en = {
     titleA: "Your expenses.",
     titleB: "On autopilot.",
     subtitle:
-      "Snap a receipt or upload a PDF: Scontrivo reads it, checks the amounts, converts currencies, categorizes the expense and validates it. You only step in when something deserves your attention.",
+      "Snap a receipt or upload a PDF: DolceBazar reads it, checks the amounts, converts currencies, categorizes the expense and validates it. You only step in when something deserves your attention.",
     ctaPrimary: "Get started free",
     ctaSecondary: "See how it works",
     microcopy: "No credit card required. Start with {n} AI scans every month.",
-    visualLabel: "Illustration: a phone photographs a restaurant receipt and Scontrivo turns it into an automatically validated expense.",
+    visualLabel: "Illustration: a phone photographs a restaurant receipt and DolceBazar turns it into an automatically validated expense.",
     mock: {
       expenses: "Expenses",
       thisMonth: "This month",
@@ -80,7 +80,7 @@ const en = {
     eyebrow: "Try it now",
     title: "From receipt to expense in seconds.",
     subtitle:
-      "Pick an example to see what Scontrivo extracts. This preview runs in your browser and nothing is uploaded. Create a free account to analyse your own receipts.",
+      "Pick an example to see what DolceBazar extracts. This preview runs in your browser and nothing is uploaded. Create a free account to analyse your own receipts.",
     tablist: "Example documents",
     tabs: { restaurant: "Restaurant · EUR", invoice: "Invoice · GBP", taxi: "Taxi · USD" },
     docTypes: { restaurant: "Receipt", invoice: "Invoice", taxi: "Receipt" },
@@ -274,13 +274,13 @@ const en = {
     tier: "Volume",
     scansUsers: "{scans} scans · {users} users",
     them: "{name}",
-    us: "Scontrivo",
+    us: "DolceBazar",
     saving: "You save",
     monthly: "Monthly",
     yearly: "Yearly",
     checked: "Competitor prices checked on {date}. Source:",
     caveats: [
-      "{name} also offers paper receipt mail-in scanning, mileage tracking and accounting-software integrations. Scontrivo does not offer these at launch.",
+      "{name} also offers paper receipt mail-in scanning, mileage tracking and accounting-software integrations. DolceBazar does not offer these at launch.",
       "Competitor plans and quotas change; other indexed versions of their page show different quotas. We re-check the source before any campaign.",
     ],
   },
@@ -288,10 +288,10 @@ const en = {
     eyebrow: "FAQ",
     title: "Questions, answered.",
     items: [
-      { q: "Do I need to install an app?", a: "No. Scontrivo runs in your browser and can be added to your home screen on compatible devices." },
+      { q: "Do I need to install an app?", a: "No. DolceBazar runs in your browser and can be added to your home screen on compatible devices." },
       { q: "Can I start for free?", a: "Yes, {n} AI scans per monthly billing cycle, without a credit card." },
       { q: "Can I handle expenses in foreign currencies?", a: "Yes: dollars, pounds, Swiss francs, yen… Original amounts are kept and converted to your base currency at the ECB rate for the expense date." },
-      { q: "Where are my receipts stored?", a: "On Scontrivo's configured storage, hosted on OVHcloud. Originals are kept unmodified, and you can export them at any time." },
+      { q: "Where are my receipts stored?", a: "On DolceBazar's configured storage, hosted on OVHcloud. Originals are kept unmodified, and you can export them at any time." },
       { q: "What happens when AI makes a mistake?", a: "An expense is only validated automatically when every check passes. At the slightest doubt (ambiguous currency, uncertain total, possible duplicate…) it is sent to you with the exact point to confirm. You can also choose to review everything yourself." },
       { q: "What happens if I reach my limit?", a: "You can still access your records and enter expenses manually. New AI analysis pauses unless you explicitly upgrade. Optional scan packs are planned but not available yet." },
       { q: "Can I cancel?", a: "Yes, from your billing settings; paid access continues until the end of the current paid period." },
@@ -330,7 +330,7 @@ const en = {
         title: "Capture",
         items: [
           { icon: "scan", title: "AI receipt & invoice extraction", body: "Mistral AI reads images and PDFs (PDFs are first transcribed by Mistral OCR) and returns merchant, date, totals, tax, payment method and a suggested category. Amounts are re-checked by deterministic rules, and anything uncertain is flagged for your review." },
-          { icon: "phone", title: "Mobile capture & PWA", body: "Photograph receipts from your phone's browser and add Scontrivo to your home screen. No app store, no download." },
+          { icon: "phone", title: "Mobile capture & PWA", body: "Photograph receipts from your phone's browser and add DolceBazar to your home screen. No app store, no download." },
           { icon: "upload", title: "Upload in bulk", body: "Drop PDFs and photos (JPG, PNG, WEBP, HEIC, TIFF) into the inbox. They are analysed in the background and wait for your review." },
         ],
       },
@@ -431,8 +431,8 @@ const en = {
       terms: {
         title: "Terms of Service",
         sections: [
-          { heading: "1. Who we are", body: ["Scontrivo is operated by [Company name], [legal form], registered at [registered address], [registration number]."] },
-          { heading: "2. The service", body: ["Scontrivo helps you capture receipts and invoices, extract their details with AI, organize expenses and export reports. AI extraction may contain errors: you remain responsible for reviewing extracted data before relying on it."] },
+          { heading: "1. Who we are", body: ["DolceBazar is operated by [Company name], [legal form], registered at [registered address], [registration number]."] },
+          { heading: "2. The service", body: ["DolceBazar helps you capture receipts and invoices, extract their details with AI, organize expenses and export reports. AI extraction may contain errors: you remain responsible for reviewing extracted data before relying on it."] },
           { heading: "3. Accounts", body: ["You must provide accurate information and keep your credentials secure. [Eligibility, organization accounts and invited members — to be completed.]"] },
           { heading: "4. Plans, billing and cancellation", body: ["Plans, prices (in euros, excluding applicable taxes) and quotas are described on the pricing page. Quotas renew monthly; no overage is billed automatically.", "You can cancel from your billing settings; paid access continues until the end of the current paid period. [Refunds, withdrawal rights and taxes — to be completed according to the applicable law and customer type.]"] },
           { heading: "5. Your content", body: ["You keep ownership of the documents and data you upload. You grant [Company name] the rights needed to host, process and display them to provide the service."] },

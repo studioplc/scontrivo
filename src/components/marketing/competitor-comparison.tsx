@@ -4,7 +4,7 @@ import { fmt, formatDay, formatNumber, type Locale } from "@/marketing/locale";
 import type { MarketingDictionary } from "@/marketing/types";
 import { Container, SectionHeading } from "./ui";
 
-/** Competitor list prices are in USD (their currency). This section is not rendered while Scontrivo prices are in euros. */
+/** Competitor list prices are in USD (their currency). This section is not rendered while DolceBazar prices are in euros. */
 const formatUsd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 /** Price-only comparison at equal digital-scan volume, dated and sourced. No feature checkmarks for the competitor. */
