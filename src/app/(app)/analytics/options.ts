@@ -13,7 +13,7 @@ export async function getFilterOptions(ctx: Ctx): Promise<FilterOptions> {
     db.costCenter.findMany({ where: { organizationId: ctx.orgId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.expense.findMany({ where: { ...base, country: { not: null } }, distinct: ["country"], select: { country: true } }),
     db.expense.findMany({ where: base, distinct: ["currency"], select: { currency: true } }),
-    db.expense.findMany({ where: { ...base, paymentType: { not: null } }, distinct: ["paymentType"], select: { paymentType: true } }),
+    db.paymentMethod.findMany({ where: { organizationId: ctx.orgId, expenses: { some: base } }, select: { id: true, label: true, last4: true }, orderBy: { label: "asc" } }),
   ]);
   return {
     categories,
@@ -23,6 +23,6 @@ export async function getFilterOptions(ctx: Ctx): Promise<FilterOptions> {
     costCenters,
     countries: countries.map((c) => c.country!).sort(),
     currencies: currencies.map((c) => c.currency).sort(),
-    payments: payments.map((p) => p.paymentType!).sort(),
+    payments: [...payments.map((p) => ({ id: p.id, name: `${p.label}${p.last4 ? ` •••• ${p.last4}` : ""}` })), { id: "none", name: "Non renseigné" }],
   };
 }

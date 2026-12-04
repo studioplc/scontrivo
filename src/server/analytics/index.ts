@@ -176,6 +176,15 @@ export async function getByField(ctx: Ctx, range: Range, field: "country" | "pay
   return withShare(rows.map((r) => ({ ...r, name: r.id })), "Inconnu");
 }
 
+/** Breakdown by payment method; expenses without one are grouped under "Non renseigné". */
+export async function getByPaymentMethod(ctx: Ctx, range: Range, f: AnalyticsFilters = {}): Promise<Slice[]> {
+  const rows = await db.$queryRaw<{ id: string | null; name: string | null; color: string | null; total: unknown; n: bigint }[]>`
+    SELECT pm.id, pm.label AS name, pm.color, SUM(e."baseAmount") AS total, COUNT(*) AS n
+    FROM "Expense" e LEFT JOIN "PaymentMethod" pm ON pm.id = e."paymentMethodId"
+    WHERE ${scopeSql(ctx, f, range)} GROUP BY pm.id, pm.label, pm.color ORDER BY total DESC`;
+  return withShare(rows, "Non renseigné");
+}
+
 export type ReimbursementPoint = { month: string; label: string; claimed: string; reimbursed: string };
 
 export async function getReimbursementTrend(ctx: Ctx, months = 12): Promise<ReimbursementPoint[]> {

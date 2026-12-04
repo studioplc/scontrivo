@@ -7,6 +7,7 @@ import { action } from "../api";
 import { audit } from "../audit";
 import { updateExpense, validateExpense, createManualExpense, type ExpensePatch } from "./service";
 import { learnFromCorrection } from "./rules";
+import { assertUsable } from "../payment-methods";
 import { deleteWithConsequences, previewDeletion } from "../documents/delete";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -34,6 +35,7 @@ const Patch = z.object({
   costCenterId: id.nullable(),
   accountCode: z.string().max(40).nullable(),
   paymentType: z.string().max(40).nullable(),
+  paymentMethodId: id.nullable(),
   isPersonal: z.boolean(),
   isCompanyPaid: z.boolean(),
   notes: z.string().max(4000).nullable(),
@@ -63,8 +65,9 @@ export async function saveExpense(expenseId: string, patch: ExpensePatch) {
       const ok = await (model as unknown as { count: (a: { where: { id: string; organizationId: string } }) => Promise<number> }).count({ where: { id: v, organizationId: ctx.orgId } });
       if (!ok) throw new HttpError(400, "Référence invalide");
     }
-    await updateExpense(ctx.orgId, ctx.userId, e.id, p);
+    const updated = await updateExpense(ctx.orgId, ctx.userId, e.id, p);
     revalidatePath(`/expenses/${e.id}`);
+    return { learnedCard: updated.learnedCard };
   }, "Enregistré");
 }
 
@@ -123,7 +126,7 @@ export async function setTags(expenseId: string, tagNames: string[]) {
   });
 }
 
-const Bulk = z.object({ categoryId: id.nullable().optional(), projectId: id.nullable().optional(), isPersonal: z.boolean().optional(), isCompanyPaid: z.boolean().optional(), validate: z.boolean().optional() });
+const Bulk = z.object({ categoryId: id.nullable().optional(), projectId: id.nullable().optional(), paymentMethodId: id.nullable().optional(), isPersonal: z.boolean().optional(), isCompanyPaid: z.boolean().optional(), validate: z.boolean().optional() });
 
 export async function bulkUpdate(ids: string[], patch: z.infer<typeof Bulk>) {
   return action(async () => {
@@ -131,14 +134,18 @@ export async function bulkUpdate(ids: string[], patch: z.infer<typeof Bulk>) {
     const list = z.array(id).min(1).max(500).parse(ids);
     const p = Bulk.parse(patch);
     const rows = await db.expense.findMany({ where: { id: { in: list }, organizationId: ctx.orgId, deletedAt: null } });
-    let n = 0;
+    let n = 0, skipped = 0;
     for (const e of rows) {
       if (!canWriteExpense(ctx, e.ownerId)) continue;
       const { validate, ...fields } = p;
-      if (Object.keys(fields).length && e.status !== "VALIDATED") { await updateExpense(ctx.orgId, ctx.userId, e.id, fields); n++; }
-      else if (Object.keys(fields).length && ("categoryId" in fields || "projectId" in fields)) {
-        // Classification changes are allowed on validated expenses (amounts stay frozen).
-        await db.expense.update({ where: { id: e.id }, data: { ...("categoryId" in fields ? { categoryId: fields.categoryId, classificationSource: "manual" } : {}), ...("projectId" in fields ? { projectId: fields.projectId } : {}), revisions: { create: { source: "user", userId: ctx.userId, changes: fields as Prisma.InputJsonValue } } } });
+      if (Object.keys(fields).length && e.status !== "VALIDATED") {
+        // one expense the method cannot apply to (someone else's personal card) never blocks the others
+        try { await updateExpense(ctx.orgId, ctx.userId, e.id, fields); n++; } catch { skipped++; }
+      }
+      else if (Object.keys(fields).length && ("categoryId" in fields || "projectId" in fields || "paymentMethodId" in fields)) {
+        // Classification changes are allowed on validated expenses (amounts and "paid by" stay frozen).
+        if (fields.paymentMethodId) { try { await assertUsable(ctx.orgId, fields.paymentMethodId, e.ownerId); } catch { skipped++; continue; } }
+        await db.expense.update({ where: { id: e.id }, data: { ...("categoryId" in fields ? { categoryId: fields.categoryId, classificationSource: "manual" } : {}), ...("projectId" in fields ? { projectId: fields.projectId } : {}), ...("paymentMethodId" in fields ? { paymentMethodId: fields.paymentMethodId, paymentMethodSource: fields.paymentMethodId ? "manual" : null } : {}), revisions: { create: { source: "user", userId: ctx.userId, changes: fields as Prisma.InputJsonValue } } } });
         if ("categoryId" in fields) await learnFromCorrection(ctx.orgId, e.merchantId);
         n++;
       }
@@ -146,6 +153,7 @@ export async function bulkUpdate(ids: string[], patch: z.infer<typeof Bulk>) {
     }
     await audit({ orgId: ctx.orgId, userId: ctx.userId, action: "expense.bulk_update", metadata: { count: list.length, patch: p } });
     revalidatePath("/expenses");
+    if (skipped && !n) throw new Error("Ce moyen de paiement ne peut pas être appliqué à ces dépenses (carte personnelle d'un autre membre)");
     return n;
   }, "Mis à jour");
 }

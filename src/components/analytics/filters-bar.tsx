@@ -13,7 +13,7 @@ export type FilterOptions = {
   costCenters: { id: string; name: string }[];
   countries: string[];
   currencies: string[];
-  payments: string[];
+  payments: { id: string; name: string }[];
 };
 
 const KEYS = ["category", "supplier", "project", "user", "country", "currency", "payment", "reimbursement", "costCenter"] as const;
@@ -45,7 +45,7 @@ export function FiltersBar({ options, showUsers }: { options: FilterOptions; sho
       {showUsers && options.users.length > 1 && sel("user", "Toutes les personnes", options.users.map((u) => [u.id, u.name]))}
       {options.countries.length > 0 && sel("country", "Tous les pays", options.countries.map((c) => [c, c]))}
       {sel("currency", "Toutes les devises", options.currencies.map((c) => [c, c]))}
-      {options.payments.length > 0 && sel("payment", "Tous les moyens de paiement", options.payments.map((p) => [p, p.replace(/_/g, " ")]))}
+      {options.payments.length > 1 && sel("payment", "Tous les moyens de paiement", options.payments.map((p) => [p.id, p.name]))}
       {sel("reimbursement", "Tous les remboursements", REIMB as [string, string][])}
       {options.costCenters.length > 0 && sel("costCenter", "Tous les centres de coût", options.costCenters.map((c) => [c.id, c.name]))}
       {active.length > 0 && (

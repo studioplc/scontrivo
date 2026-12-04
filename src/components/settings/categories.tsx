@@ -56,7 +56,7 @@ export function CategoriesManager(props: { categories: Cat[]; rules: Rule[]; pro
       <TabsContent value="projects"><RefList kind="project" items={props.projects.map((p) => ({ id: p.id, title: p.name, subtitle: p.code ?? undefined, color: p.color, archived: p.archived, raw: p }))} canEdit={props.canEdit} /></TabsContent>
       <TabsContent value="cost"><RefList kind="costCenter" items={props.costCenters.map((p) => ({ id: p.id, title: p.name, subtitle: p.code ?? undefined, raw: p }))} canEdit={props.canEdit} /></TabsContent>
       <TabsContent value="tags"><RefList kind="tag" items={props.tags.map((p) => ({ id: p.id, title: p.name, color: p.color, raw: p }))} canEdit={props.canEdit} /></TabsContent>
-      <TabsContent value="pm"><RefList kind="paymentMethod" items={props.paymentMethods.map((p) => ({ id: p.id, title: p.label, subtitle: `${PM_TYPES[p.type] ?? p.type.replace(/_/g, " ")}${p.last4 ? ` · ••• ${p.last4}` : ""}${p.isCompanyPaid ? " · payé par la société" : ""}`, raw: p }))} canEdit={props.canEdit} /></TabsContent>
+      <TabsContent value="pm"><p className="rounded-2xl border border-border bg-surface p-4 text-sm text-muted">Les moyens de paiement ont désormais leur propre page. <a href="/settings/payment-methods" className="font-medium text-brand">Gérer les moyens de paiement →</a></p></TabsContent>
     </Tabs>
   );
 }

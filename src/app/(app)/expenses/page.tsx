@@ -25,7 +25,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const parsedText = parsed ? searchWhere(ctx, parsed) : undefined;
   const where = buildExpenseWhere(ctx, effective, { parsedText });
   const pageSize = view === "gallery" ? 48 : PAGE_SIZE;
-  const [rows, total, agg, categories, projects, members, savedFilters, currencies, merchants] = await Promise.all([
+  const [rows, total, agg, categories, projects, members, savedFilters, currencies, merchants, methods] = await Promise.all([
     db.expense.findMany({
       where, orderBy: buildOrderBy(one("sort")), skip: (page - 1) * pageSize, take: pageSize,
       include: {
@@ -45,7 +45,18 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     db.savedFilter.findMany({ where: { organizationId: ctx.orgId, userId: ctx.userId }, orderBy: { createdAt: "asc" } }),
     db.expense.findMany({ where: { organizationId: ctx.orgId, deletedAt: null }, distinct: ["currency"], select: { currency: true } }),
     db.merchant.findMany({ where: { organizationId: ctx.orgId, mergedIntoId: null }, select: { id: true, name: true }, orderBy: { name: "asc" }, take: 500 }),
+    // filters: everything the viewer can see (admins also see members' personal methods); bulk: shared + own only
+    db.paymentMethod.findMany({
+      where: { organizationId: ctx.orgId, ...(ctx.can("expense:read:all") ? {} : { OR: [{ ownerId: null }, { ownerId: ctx.userId }] }) },
+      select: { id: true, label: true, last4: true, ownerId: true, archived: true, owner: { select: { name: true } } },
+      orderBy: [{ archived: "asc" }, { label: "asc" }],
+    }),
   ]);
+  const paymentMethods = methods.map((m) => ({
+    id: m.id,
+    name: `${m.label}${m.last4 ? ` •••• ${m.last4}` : ""}${m.ownerId && m.ownerId !== ctx.userId ? ` (${m.owner?.name ?? "membre"})` : ""}${m.archived ? " · archivé" : ""}`,
+    assignable: !m.archived && (!m.ownerId || m.ownerId === ctx.userId),
+  }));
 
   const data: ExpenseRow[] = rows.map((e) => ({
     id: e.id, number: e.number, date: e.transactionDate.toISOString(), merchant: e.merchantName, merchantId: e.merchantId, description: e.description,
@@ -60,7 +71,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Toutes les dépenses" description={<span className="tabular">{total.toLocaleString("fr-FR")} dépense{total > 1 ? "s" : ""} · {periodLabel}</span>} />
       <ExpensesView
         rows={data} total={total} page={page} pageSize={pageSize} view={view} sum={agg._sum.baseAmount?.toString() ?? "0"} baseCurrency={ctx.org.baseCurrency}
-        categories={categories} projects={projects} members={members.map((m) => m.user)} merchants={merchants} currencies={currencies.map((c) => c.currency).sort()}
+        categories={categories} projects={projects} paymentMethods={paymentMethods} members={members.map((m) => m.user)} merchants={merchants} currencies={currencies.map((c) => c.currency).sort()}
         savedFilters={savedFilters.map((f) => ({ id: f.id, name: f.name, qs: (f.query as { qs: string }).qs }))}
         canBulk={ctx.can("expense:write:own")}
       />

@@ -3,6 +3,7 @@ import { db } from "../db";
 import { convert } from "../fx";
 import { normalizeMerchant, resolveMerchant } from "./merchants";
 import { applyRules, learnFromCorrection } from "./rules";
+import { assertUsable, autoPaymentFields, learnCardDigits } from "../payment-methods";
 import { detectDuplicates } from "./duplicates";
 import { dec } from "@/lib/money";
 import type { Extraction } from "../ai/schema";
@@ -92,6 +93,8 @@ export async function upsertExpenseFromExtraction(opts: {
   };
 
   const status: AnalysisStatus = opts.reviewRequired ? "NEEDS_REVIEW" : "READY";
+  // Payment method: last 4 digits on the receipt → payment type → the owner's default (never a guess between two).
+  const pay = await autoPaymentFields(orgId, opts.ownerId, { cardLast4: data.cardLast4, paymentType: data.paymentType }).catch(() => null);
   const searchText = buildSearchText({ ...data, total, lineItems: x.line_items.map((l) => l.description) });
 
   const expense = await db.$transaction(async (tx) => {
@@ -106,6 +109,10 @@ export async function upsertExpenseFromExtraction(opts: {
         const to = (data as Record<string, unknown>)[f];
         const from = (existing as Record<string, unknown>)[f];
         if (String(from ?? "") !== String(to ?? "")) { patch[f] = to; changes[f] = { from: from?.toString() ?? null, to: to?.toString() ?? null }; }
+      }
+      if (pay && !existing.paymentMethodId && existing.status !== "VALIDATED" && !existing.manualOverrides.includes("paymentMethodId")) {
+        Object.assign(patch, { paymentMethodId: pay.paymentMethodId, paymentMethodSource: pay.paymentMethodSource });
+        changes.paymentMethodId = { from: null, to: pay.paymentMethodId };
       }
       if (!existing.fxLocked && existing.status !== "VALIDATED") Object.assign(patch, { baseCurrency: org.baseCurrency, baseAmount: fx.baseAmount.toString(), fxRate: fx.fxRate?.toString() ?? null, fxRateDate: fx.fxRateDate, fxSource: fx.fxSource, conversionMode: fx.conversionMode });
       const updated = await tx.expense.update({ where: { id: existing.id }, data: { ...patch, status: existing.status === "VALIDATED" ? "VALIDATED" : status, searchText } });
@@ -123,7 +130,10 @@ export async function upsertExpenseFromExtraction(opts: {
         classificationSource,
         projectId: rule?.projectId ?? null,
         isPersonal: rule?.isPersonal ?? isPersonalCategory(x.classification.category),
-        reimbursementStatus: rule?.isPersonal || isPersonalCategory(x.classification.category) ? "NOT_REIMBURSABLE" : "PENDING",
+        paymentMethodId: pay?.paymentMethodId ?? null,
+        paymentMethodSource: pay?.paymentMethodSource ?? null,
+        isCompanyPaid: pay?.isCompanyPaid ?? false,
+        reimbursementStatus: rule?.isPersonal || isPersonalCategory(x.classification.category) || pay?.isCompanyPaid ? "NOT_REIMBURSABLE" : "PENDING",
         baseCurrency: org.baseCurrency,
         baseAmount: fx.baseAmount.toString(),
         fxRate: fx.fxRate?.toString() ?? null,
@@ -170,6 +180,7 @@ export type ExpensePatch = Partial<{
   costCenterId: string | null;
   accountCode: string | null;
   paymentType: string | null;
+  paymentMethodId: string | null;
   isPersonal: boolean;
   isCompanyPaid: boolean;
   notes: string | null;
@@ -192,6 +203,16 @@ export async function updateExpense(orgId: string, userId: string, id: string, p
     if (["manualRate", "bankDebitAmount"].includes(k)) continue;
     if (k === "transactionDate") set(k, new Date(`${v}T00:00:00Z`), e.transactionDate.toISOString().slice(0, 10) === v ? v : e.transactionDate);
     else set(k, v, (e as Record<string, unknown>)[k]);
+  }
+  let learnedCard: { label: string; last4: string } | null = null;
+  if ("paymentMethodId" in data) {
+    data.paymentMethodSource = data.paymentMethodId ? "manual" : null;
+    if (data.paymentMethodId) {
+      const m = await assertUsable(orgId, data.paymentMethodId as string, e.ownerId);
+      // the method decides who paid, unless the user sets it explicitly in the same edit
+      if (!("isCompanyPaid" in patch) && m.isCompanyPaid !== e.isCompanyPaid) set("isCompanyPaid", m.isCompanyPaid, e.isCompanyPaid);
+      learnedCard = await learnCardDigits(orgId, e.ownerId, m.id, e.cardLast4);
+    }
   }
   if (patch.merchantName && patch.merchantName !== e.merchantName) {
     const m = await resolveMerchant(orgId, patch.merchantName);
@@ -217,7 +238,7 @@ export async function updateExpense(orgId: string, userId: string, id: string, p
     Object.assign(data, { baseAmount: fx.baseAmount.toString(), fxRate: fx.fxRate?.toString() ?? null, fxRateDate: fx.fxRateDate, fxSource: fx.fxSource, conversionMode: fx.conversionMode, bankDebitAmount: patch.bankDebitAmount ?? e.bankDebitAmount });
     changes.baseAmount = { from: e.baseAmount.toString(), to: fx.baseAmount.toString() };
   }
-  if (!Object.keys(changes).length) return e;
+  if (!Object.keys(changes).length) return Object.assign(e, { learnedCard });
   const overrides = Array.from(new Set([...e.manualOverrides, ...Object.keys(changes).filter((k) => k !== "baseAmount")]));
   const updated = await db.expense.update({
     where: { id },
@@ -231,7 +252,7 @@ export async function updateExpense(orgId: string, userId: string, id: string, p
   });
   if ("categoryId" in data) await learnFromCorrection(orgId, updated.merchantId);
   await logCorrections(orgId, userId, e, changes);
-  return updated;
+  return Object.assign(updated, { learnedCard });
 }
 
 const LEARNABLE = new Set(["merchantName", "transactionDate", "currency", "total", "subtotal", "taxTotal", "serviceCharge", "tip", "categoryId", "subcategoryId", "projectId", "invoiceNumber", "paymentType", "isPersonal"]);
@@ -275,6 +296,7 @@ export async function createManualExpense(orgId: string, userId: string, input: 
   const date = new Date(`${input.transactionDate}T00:00:00Z`);
   const merchant = await resolveMerchant(orgId, input.merchantName);
   const fx = await convert({ amount: input.total, from: input.currency, to: org.baseCurrency, date });
+  const pay = await autoPaymentFields(orgId, userId, { cardLast4: null, paymentType: null }).catch(() => null); // the user's default method
   return db.$transaction(async (tx) => {
     const number = await nextNumber(tx, orgId, "expense");
     const e = await tx.expense.create({
@@ -282,7 +304,8 @@ export async function createManualExpense(orgId: string, userId: string, input: 
         number, organizationId: orgId, ownerId: userId, status: "READY", merchantName: input.merchantName, merchantId: merchant.id,
         description: input.description, transactionDate: date, currency: input.currency, total: input.total,
         categoryId: input.categoryId ?? merchant.defaultCategoryId, classificationSource: "manual", isPersonal: !!input.isPersonal,
-        reimbursementStatus: input.isPersonal ? "NOT_REIMBURSABLE" : "PENDING",
+        paymentMethodId: pay?.paymentMethodId ?? null, paymentMethodSource: pay?.paymentMethodSource ?? null, isCompanyPaid: pay?.isCompanyPaid ?? false,
+        reimbursementStatus: input.isPersonal || pay?.isCompanyPaid ? "NOT_REIMBURSABLE" : "PENDING",
         baseCurrency: org.baseCurrency, baseAmount: fx.baseAmount.toString(), fxRate: fx.fxRate?.toString() ?? null, fxRateDate: fx.fxRateDate, fxSource: fx.fxSource, conversionMode: fx.conversionMode,
         manualOverrides: ["merchantName", "transactionDate", "currency", "total", "categoryId", "description"],
         searchText: buildSearchText({ merchantName: input.merchantName, description: input.description, currency: input.currency, total: input.total }),

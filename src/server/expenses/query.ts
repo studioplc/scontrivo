@@ -28,7 +28,7 @@ export function buildExpenseWhere(ctx: Ctx, sp: ExpenseSearchParams, extra?: { p
   const proj = many(sp.project); if (proj.length) and.push({ projectId: { in: proj } });
   const usr = many(sp.user); if (usr.length && ctx.can("expense:read:all")) and.push({ ownerId: { in: usr } });
   const cur = many(sp.currency); if (cur.length) and.push({ currency: { in: cur.map((c) => c.toUpperCase()) } });
-  const pay = many(sp.payment); if (pay.length) and.push({ OR: [{ paymentType: { in: pay } }, { paymentMethodId: { in: pay } }] });
+  const pay = many(sp.payment); if (pay.length) and.push({ OR: [{ paymentType: { in: pay } }, { paymentMethodId: { in: pay } }, ...(pay.includes("none") ? [{ paymentMethodId: null }] : [])] });
   const cc = many(sp.costCenter); if (cc.length) and.push({ costCenterId: { in: cc } });
   const country = many(sp.country); if (country.length) and.push({ country: { in: country } });
   const st = many(sp.status) as AnalysisStatus[]; if (st.length) and.push({ status: { in: st } });

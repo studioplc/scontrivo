@@ -4,6 +4,7 @@ import { getContext } from "@/server/tenancy";
 import { requirePageContext, canWriteExpense } from "@/server/tenancy";
 import { ExpenseDetail } from "@/components/expenses/expense-detail";
 import { expenseRef } from "@/server/expenses/service";
+import { usableMethods } from "@/server/payment-methods";
 import type { DecisionTrace, ReviewIssue } from "@/components/expenses/review-panel";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -31,11 +32,12 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
   });
   if (!e) notFound();
   if (!ctx.can("expense:read:all") && e.ownerId !== ctx.userId) notFound();
-  const [categories, projects, costCenters, users] = await Promise.all([
+  const [categories, projects, costCenters, users, methods] = await Promise.all([
     db.category.findMany({ where: { organizationId: ctx.orgId, archived: false }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true, parentId: true, color: true, accountCode: true } }),
     db.project.findMany({ where: { organizationId: ctx.orgId, archived: false }, select: { id: true, name: true } }),
     db.costCenter.findMany({ where: { organizationId: ctx.orgId }, select: { id: true, name: true } }),
     db.user.findMany({ where: { id: { in: [...new Set(e.revisions.map((r) => r.userId).filter(Boolean) as string[])] } }, select: { id: true, name: true } }),
+    usableMethods(ctx.orgId, e.ownerId, { includeArchived: true }),
   ]);
   const primary = e.documents.find((d) => d.isPrimary) ?? e.documents[0];
   const firstExtraction = primary?.extractions[0];
@@ -49,6 +51,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
       categories={categories}
       projects={projects}
       costCenters={costCenters}
+      paymentMethods={methods.filter((m) => !m.archived || m.id === e.paymentMethodId).map((m) => ({ id: m.id, label: m.label, type: m.type, last4: m.last4, isCompanyPaid: m.isCompanyPaid, shared: !m.ownerId }))}
       e={{
         id: e.id, ref: expenseRef(e.number), status: e.status, owner: e.owner.name, merchantName: e.merchantName, merchantId: e.merchant?.id ?? null, description: e.description,
         transactionDate: e.transactionDate.toISOString().slice(0, 10), transactionTime: e.transactionTime, invoiceNumber: e.invoiceNumber, receiptNumber: e.receiptNumber, documentType: e.documentType,
@@ -56,7 +59,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
         baseCurrency: e.baseCurrency, baseAmount: e.baseAmount.toString(), fxRate: e.fxRate?.toString() ?? null, fxRateDate: e.fxRateDate?.toISOString().slice(0, 10) ?? null, fxSource: e.fxSource, conversionMode: e.conversionMode, fxLocked: e.fxLocked,
         bankDebitAmount: e.bankDebitAmount?.toString() ?? null, bankFees: e.bankFees?.toString() ?? null,
         categoryId: e.categoryId, subcategoryId: e.subcategoryId, classificationSource: e.classificationSource, projectId: e.projectId, costCenterId: e.costCenterId, accountCode: e.accountCode,
-        paymentType: e.paymentType, cardLast4: e.cardLast4, isPersonal: e.isPersonal, isCompanyPaid: e.isCompanyPaid, reimbursementStatus: e.reimbursementStatus, reimbursedAmount: e.reimbursedAmount.toString(),
+        paymentType: e.paymentType, paymentMethodId: e.paymentMethodId, paymentMethodSource: e.paymentMethodSource, cardLast4: e.cardLast4, isPersonal: e.isPersonal, isCompanyPaid: e.isCompanyPaid, reimbursementStatus: e.reimbursementStatus, reimbursedAmount: e.reimbursedAmount.toString(),
         notes: e.notes, manualOverrides: e.manualOverrides, country: e.country, language: e.language,
         tags: e.tags.map((t) => t.tag.name),
         lineItems: e.lineItems.map((l) => ({ id: l.id, description: l.description, quantity: l.quantity?.toString() ?? null, unitPrice: l.unitPrice?.toString() ?? null, amount: l.amount?.toString() ?? null })),

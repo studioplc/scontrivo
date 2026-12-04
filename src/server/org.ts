@@ -65,14 +65,15 @@ export async function createOrganization(userId: string, input: { name: string; 
     for (const s of c.subs ?? []) await db.category.create({ data: { organizationId: org.id, parentId: parent.id, name: s, icon: c.icon, color: c.color, accountCode: c.account, sortOrder: order++ } });
   }
   for (const r of DEFAULT_RULES) await db.classificationRule.create({ data: { organizationId: org.id, name: r.name, field: r.field, value: r.value, categoryId: ids.get(r.category), priority: 50 } });
+  // Shared methods (company card, cash) + one personal card for the creator, set as their default.
   await db.paymentMethod.createMany({
     data: [
-      { organizationId: org.id, label: "Carte personnelle", type: "credit_card" },
-      { organizationId: org.id, label: "Carte d'entreprise", type: "company_card", isCompanyPaid: true },
-      { organizationId: org.id, label: "Espèces", type: "cash" },
-      { organizationId: org.id, label: "Octopus", type: "other" },
+      { organizationId: org.id, label: "Carte d'entreprise", type: "company_card", isCompanyPaid: true, color: "#0EA5E9" },
+      { organizationId: org.id, label: "Espèces", type: "cash", color: "#10B981" },
     ],
   });
+  const mine = await db.paymentMethod.create({ data: { organizationId: org.id, ownerId: userId, label: "Ma carte personnelle", type: "credit_card", color: "#6558F5" } });
+  await db.organizationMember.updateMany({ where: { organizationId: org.id, userId }, data: { defaultPaymentMethodId: mine.id } });
   await db.userSettings.upsert({ where: { userId }, create: { userId, activeOrganizationId: org.id }, update: { activeOrganizationId: org.id } });
   return org;
 }

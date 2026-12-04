@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AnalysisBadge, ReimbursementBadge, ReportBadge } from "@/components/ui/status";
 import { DocumentViewer, type ViewerDoc } from "./document-viewer";
+import { PM_SOURCE_LABELS, type PmSource } from "@/lib/payment-methods";
 import { ANALYSIS_LABELS, CONVERSION_MODE_LABELS, DOCUMENT_SOURCE_LABELS, FX_SOURCE_LABELS, PAYMENT_LABELS, REVISION_FIELD_LABELS } from "./labels";
 import { addComment, deleteExpense, previewExpenseDeletion, saveExpense, setTags, unvalidate, validateOne } from "@/server/expenses/actions";
 import { DeleteDialog } from "@/components/documents/delete-dialog";
@@ -26,7 +27,7 @@ type E = {
   id: string; ref: string; status: AnalysisStatus; owner: string; merchantName: string | null; merchantId: string | null; description: string | null; transactionDate: string; transactionTime: string | null;
   invoiceNumber: string | null; receiptNumber: string | null; documentType: string | null; currency: string; total: string; subtotal: string | null; taxTotal: string | null; serviceCharge: string | null; tip: string | null; discount: string | null;
   baseCurrency: string; baseAmount: string; fxRate: string | null; fxRateDate: string | null; fxSource: string | null; conversionMode: string; fxLocked: boolean; bankDebitAmount: string | null; bankFees: string | null;
-  categoryId: string | null; subcategoryId: string | null; classificationSource: string | null; projectId: string | null; costCenterId: string | null; accountCode: string | null; paymentType: string | null; cardLast4: string | null;
+  categoryId: string | null; subcategoryId: string | null; classificationSource: string | null; projectId: string | null; costCenterId: string | null; accountCode: string | null; paymentType: string | null; paymentMethodId: string | null; paymentMethodSource: string | null; cardLast4: string | null;
   isPersonal: boolean; isCompanyPaid: boolean; reimbursementStatus: ReimbursementStatus; reimbursedAmount: string; notes: string | null; manualOverrides: string[]; country: string | null; language: string | null; tags: string[];
   lineItems: { id: string; description: string; quantity: string | null; unitPrice: string | null; amount: string | null }[];
   reports: { id: string; number: number; title: string; status: ReportStatus }[];
@@ -38,13 +39,15 @@ type E = {
   comments: { id: string; user: string; body: string; at: string }[];
 };
 
-const EDITABLE = ["merchantName", "description", "transactionDate", "invoiceNumber", "currency", "total", "subtotal", "taxTotal", "serviceCharge", "tip", "categoryId", "subcategoryId", "projectId", "costCenterId", "accountCode", "paymentType", "isPersonal", "isCompanyPaid", "notes", "bankFees"] as const;
+const EDITABLE = ["merchantName", "description", "transactionDate", "invoiceNumber", "currency", "total", "subtotal", "taxTotal", "serviceCharge", "tip", "categoryId", "subcategoryId", "projectId", "costCenterId", "accountCode", "paymentType", "paymentMethodId", "isPersonal", "isCompanyPaid", "notes", "bankFees"] as const;
 type Form = Record<(typeof EDITABLE)[number], string | boolean | null> & { manualRate: string | null; bankDebitAmount: string | null };
 const LEGACY_VALUES: Record<string, string> = { "Manual entry": "Saisie manuelle", "AI extraction": "Extraction par l'IA" };
 const fmtVal = (v: unknown) => (v === true ? "oui" : v === false ? "non" : typeof v === "string" ? ANALYSIS_LABELS[v] ?? LEGACY_VALUES[v] ?? v : String(v));
 const PAYMENT_TYPES = ["credit_card", "debit_card", "cash", "bank_transfer", "octopus", "alipay", "wechat_pay", "apple_pay", "google_pay", "paypal", "other"];
 
-export function ExpenseDetail({ e, categories, projects, costCenters, canEdit, canDelete }: { e: E; categories: (Opt & { parentId: string | null; color: string; accountCode: string | null })[]; projects: Opt[]; costCenters: Opt[]; canEdit: boolean; canDelete: boolean }) {
+type PmOpt = { id: string; label: string; type: string; last4: string | null; isCompanyPaid: boolean; shared: boolean };
+
+export function ExpenseDetail({ e, categories, projects, costCenters, paymentMethods, canEdit, canDelete }: { e: E; categories: (Opt & { parentId: string | null; color: string; accountCode: string | null })[]; projects: Opt[]; costCenters: Opt[]; paymentMethods: PmOpt[]; canEdit: boolean; canDelete: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const initial = useMemo(() => ({ ...Object.fromEntries(EDITABLE.map((k) => [k, (e as unknown as Record<string, string | boolean | null>)[k]])), manualRate: null, bankDebitAmount: e.bankDebitAmount }) as Form, [e]);
@@ -65,7 +68,14 @@ export function ExpenseDetail({ e, categories, projects, costCenters, canEdit, c
   const save = () => {
     const patch: Record<string, unknown> = {};
     for (const k of Object.keys(f) as (keyof Form)[]) if (f[k] !== initial[k]) patch[k] = f[k] === "" ? null : f[k];
-    run(() => saveExpense(e.id, patch));
+    start(async () => {
+      const r = await saveExpense(e.id, patch);
+      if (!r.ok) return void toast.error(r.error);
+      toast.success(r.message ?? "Enregistré");
+      const learned = r.data?.learnedCard;
+      if (learned) toast.message(`•••• ${learned.last4} est maintenant associé à « ${learned.label} » : les prochains reçus payés avec cette carte seront reconnus.`);
+      router.refresh();
+    });
   };
   const aiField = (k: string) => !e.manualOverrides.includes(k) && e.aiInitial ? <Sparkles className="inline size-3 text-brand" aria-label="Rempli par l'IA" /> : e.manualOverrides.includes(k) ? <UserPen className="inline size-3 text-muted" aria-label="Modifié manuellement" /> : null;
   const lbl = (text: string, k?: string) => <span className="inline-flex items-center gap-1">{text}{k && aiField(k)}</span>;
@@ -178,7 +188,24 @@ export function ExpenseDetail({ e, categories, projects, costCenters, canEdit, c
               <Field label="Projet"><NativeSelect value={(f.projectId as string) ?? ""} onChange={(ev) => set("projectId")(ev.target.value || null)}><option value="">Aucun</option>{projects.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect></Field>
               <Field label="Centre de coût"><NativeSelect value={(f.costCenterId as string) ?? ""} onChange={(ev) => set("costCenterId")(ev.target.value || null)}><option value="">Aucun</option>{costCenters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect></Field>
               <Field label="Compte comptable"><Input value={(f.accountCode as string) ?? ""} onChange={(ev) => set("accountCode")(ev.target.value)} placeholder={categories.find((c) => c.id === f.categoryId)?.accountCode ?? ""} /></Field>
-              <Field label="Moyen de paiement"><NativeSelect value={(f.paymentType as string) ?? ""} onChange={(ev) => set("paymentType")(ev.target.value || null)}><option value="">Inconnu</option>{PAYMENT_TYPES.map((p) => <option key={p} value={p}>{PAYMENT_LABELS[p] ?? p}</option>)}</NativeSelect>{e.cardLast4 && <p className="mt-1 text-xs text-muted">Carte •••• {e.cardLast4}</p>}</Field>
+              <Field label="Moyen de paiement">
+                <NativeSelect value={(f.paymentMethodId as string) ?? ""} onChange={(ev) => {
+                  const m = paymentMethods.find((x) => x.id === ev.target.value);
+                  set("paymentMethodId")(ev.target.value || null);
+                  if (m && m.isCompanyPaid !== f.isCompanyPaid) set("isCompanyPaid")(m.isCompanyPaid);
+                }}>
+                  <option value="">Non renseigné</option>
+                  {[["Mes moyens", false], ["Organisation", true]].map(([g, shared]) => {
+                    const list = paymentMethods.filter((m) => m.shared === shared);
+                    return list.length ? <optgroup key={g as string} label={g as string}>{list.map((m) => <option key={m.id} value={m.id}>{m.label}{m.last4 ? ` •••• ${m.last4}` : ""}</option>)}</optgroup> : null;
+                  })}
+                </NativeSelect>
+                <p className="mt-1 text-xs text-muted">
+                  {f.paymentMethodId && f.paymentMethodId === e.paymentMethodId && e.paymentMethodSource ? `${PM_SOURCE_LABELS[e.paymentMethodSource as PmSource] ?? ""}. ` : ""}
+                  <Link href="/settings/payment-methods" className="text-brand">Gérer mes moyens</Link>
+                </p>
+              </Field>
+              <Field label="Type lu sur le reçu"><NativeSelect value={(f.paymentType as string) ?? ""} onChange={(ev) => set("paymentType")(ev.target.value || null)}><option value="">Inconnu</option>{PAYMENT_TYPES.map((p) => <option key={p} value={p}>{PAYMENT_LABELS[p] ?? p}</option>)}</NativeSelect>{e.cardLast4 && <p className="mt-1 text-xs text-muted">Carte •••• {e.cardLast4} sur le reçu</p>}</Field>
               <label className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5 text-sm"><span>Dépense personnelle</span><Switch checked={!!f.isPersonal} onCheckedChange={set("isPersonal")} /></label>
               <label className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5 text-sm"><span>Payée directement par l'entreprise</span><Switch checked={!!f.isCompanyPaid} onCheckedChange={set("isCompanyPaid")} /></label>
               <Field label="Notes" className="sm:col-span-2"><Textarea value={(f.notes as string) ?? ""} onChange={(ev) => set("notes")(ev.target.value)} /></Field>

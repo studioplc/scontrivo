@@ -5,6 +5,9 @@ import type { AnalyticsFilters } from "./filters";
 
 export type Range = { from: Date; to: Date };
 
+/** `payment` filter: a payment method id, "none" (no method), or a payment type read on the receipt. */
+const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
 /** WHERE fragment for alias `e` — tenant + visibility scope + optional filters. */
 export function scopeSql(ctx: Ctx, f: AnalyticsFilters = {}, range?: Range): Prisma.Sql {
   const parts: Prisma.Sql[] = [Prisma.sql`e."organizationId" = ${ctx.orgId}`, Prisma.sql`e."deletedAt" IS NULL`];
@@ -16,7 +19,7 @@ export function scopeSql(ctx: Ctx, f: AnalyticsFilters = {}, range?: Range): Pri
   if (f.user) parts.push(Prisma.sql`e."ownerId" = ${f.user}`);
   if (f.country) parts.push(Prisma.sql`e."country" = ${f.country.toUpperCase()}`);
   if (f.currency) parts.push(Prisma.sql`e."currency" = ${f.currency.toUpperCase()}`);
-  if (f.payment) parts.push(Prisma.sql`e."paymentType" = ${f.payment}`);
+  if (f.payment) parts.push(f.payment === "none" ? Prisma.sql`e."paymentMethodId" IS NULL` : isUuid(f.payment) ? Prisma.sql`e."paymentMethodId" = ${f.payment}` : Prisma.sql`e."paymentType" = ${f.payment}`);
   if (f.reimbursement) parts.push(Prisma.sql`e."reimbursementStatus" = ${f.reimbursement}::"ReimbursementStatus"`);
   if (f.costCenter) parts.push(Prisma.sql`e."costCenterId" = ${f.costCenter}`);
   if (f.personal === "1") parts.push(Prisma.sql`e."isPersonal" = true`);
@@ -37,7 +40,7 @@ export function scopeWhere(ctx: Ctx, f: AnalyticsFilters = {}, range?: Range): P
     ...(f.user ? { ownerId: f.user } : {}),
     ...(f.country ? { country: f.country.toUpperCase() } : {}),
     ...(f.currency ? { currency: f.currency.toUpperCase() } : {}),
-    ...(f.payment ? { paymentType: f.payment } : {}),
+    ...(f.payment ? (f.payment === "none" ? { paymentMethodId: null } : isUuid(f.payment) ? { paymentMethodId: f.payment } : { paymentType: f.payment }) : {}),
     ...(f.reimbursement ? { reimbursementStatus: f.reimbursement } : {}),
     ...(f.costCenter ? { costCenterId: f.costCenter } : {}),
     ...(f.personal ? { isPersonal: f.personal === "1" } : {}),

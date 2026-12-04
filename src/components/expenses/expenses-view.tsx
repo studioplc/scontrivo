@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Bookmark, CalendarRange, Check, CheckCheck, ChevronLeft, ChevronRight, Columns3, FileText, Filter, FolderKanban, GalleryVerticalEnd, LayoutGrid, LayoutList, ListTree, ReceiptText, Rows3, Search, Store, Tag, Trash2, User, X, Camera } from "lucide-react";
+import { ArrowDown, ArrowUp, Bookmark, CalendarRange, Check, CheckCheck, ChevronLeft, ChevronRight, Columns3, FileText, Filter, FolderKanban, GalleryVerticalEnd, LayoutGrid, LayoutList, ListTree, ReceiptText, Rows3, Search, Store, Tag, Trash2, User, X, Camera, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { NativeSelect, Input, Label } from "@/components/ui/input";
@@ -42,6 +42,7 @@ const VIEWS = [
 export function ExpensesView(p: {
   rows: ExpenseRow[]; total: number; page: number; pageSize: number; view: string; sum: string; baseCurrency: string;
   categories: (Opt & { parentId: string | null; color: string })[]; projects: Opt[]; members: Opt[]; merchants: Opt[]; currencies: string[];
+  paymentMethods: (Opt & { assignable: boolean })[];
   savedFilters: { id: string; name: string; qs: string }[]; canBulk: boolean;
 }) {
   const router = useRouter();
@@ -231,6 +232,12 @@ export function ExpensesView(p: {
               <DropdownContent>{p.projects.map((c) => <DropdownItem key={c.id} onSelect={() => bulk({ projectId: c.id })}>{c.name}</DropdownItem>)}<DropdownSeparator /><DropdownItem onSelect={() => bulk({ projectId: null })}>Aucun projet</DropdownItem></DropdownContent>
             </Dropdown>
           )}
+          {p.paymentMethods.some((m) => m.assignable) && (
+            <Dropdown>
+              <DropdownTrigger asChild><Button size="sm" variant="secondary" disabled={pending}><Wallet />Paiement</Button></DropdownTrigger>
+              <DropdownContent className="max-h-80 overflow-y-auto">{p.paymentMethods.filter((m) => m.assignable).map((m) => <DropdownItem key={m.id} onSelect={() => bulk({ paymentMethodId: m.id })}>{m.name}</DropdownItem>)}<DropdownSeparator /><DropdownItem onSelect={() => bulk({ paymentMethodId: null })}>Non renseigné</DropdownItem></DropdownContent>
+            </Dropdown>
+          )}
           <Dropdown>
             <DropdownTrigger asChild><Button size="sm" variant="secondary" disabled={pending}><User />Type</Button></DropdownTrigger>
             <DropdownContent><DropdownItem onSelect={() => bulk({ isPersonal: false })}>Professionnelle</DropdownItem><DropdownItem onSelect={() => bulk({ isPersonal: true })}>Personnelle</DropdownItem><DropdownItem onSelect={() => bulk({ isCompanyPaid: true })}>Payée par l'entreprise</DropdownItem></DropdownContent>
@@ -333,7 +340,7 @@ function Grouped({ rows, by, baseCurrency }: { rows: ExpenseRow[]; by: "month" |
 const FILTER_KEYS = ["period", "from", "to", "category", "supplier", "project", "user", "currency", "payment", "status", "reimbursement", "min", "max", "personal", "receipt"] as const;
 const FILTER_LABELS: Record<string, string> = { period: "Période", from: "Du", to: "Au", category: "Catégorie", supplier: "Fournisseur", project: "Projet", user: "Collaborateur", currency: "Devise", payment: "Moyen de paiement", status: "Statut", reimbursement: "Remboursement", min: "Min.", max: "Max.", personal: "Type", receipt: "Justificatif" };
 const SORT_LABELS: Record<string, string> = { date: "date", merchant: "fournisseur", amount: "montant", status: "statut" };
-function describe(k: string, v: string, p: { categories: Opt[]; projects: Opt[]; members: Opt[]; merchants: Opt[] }) {
+function describe(k: string, v: string, p: { categories: Opt[]; projects: Opt[]; members: Opt[]; merchants: Opt[]; paymentMethods: Opt[] }) {
   const name = (list: Opt[]) => v.split(",").map((id) => list.find((x) => x.id === id)?.name ?? id).join(", ");
   if (k === "category") return name(p.categories);
   if (k === "project") return name(p.projects);
@@ -343,11 +350,11 @@ function describe(k: string, v: string, p: { categories: Opt[]; projects: Opt[];
   if (k === "receipt") return v === "1" ? "Avec justificatif" : "Justificatif manquant";
   if (k === "status") return v.split(",").map((x) => ANALYSIS_LABELS[x] ?? x).join(", ");
   if (k === "reimbursement") return v.split(",").map((x) => REIMBURSEMENT_LABELS[x] ?? x).join(", ");
-  if (k === "payment") return v.split(",").map((x) => PAYMENT_LABELS[x] ?? x).join(", ");
+  if (k === "payment") return v.split(",").map((x) => (x === "none" ? "Non renseigné" : p.paymentMethods.find((m) => m.id === x)?.name ?? PAYMENT_LABELS[x] ?? x)).join(", ");
   return v.replace(/_/g, " ").toLowerCase();
 }
 
-function FiltersPopover(p: { categories: (Opt & { parentId: string | null })[]; projects: Opt[]; members: Opt[]; merchants: Opt[]; currencies: string[]; setParams: (x: Record<string, string | null>) => void }) {
+function FiltersPopover(p: { categories: (Opt & { parentId: string | null })[]; projects: Opt[]; members: Opt[]; merchants: Opt[]; currencies: string[]; paymentMethods: Opt[]; setParams: (x: Record<string, string | null>) => void }) {
   const params = useSearchParams();
   const [draft, setDraft] = useState<Record<string, string>>({});
   const v = (k: string) => draft[k] ?? params.get(k) ?? "";
@@ -367,7 +374,7 @@ function FiltersPopover(p: { categories: (Opt & { parentId: string | null })[]; 
             <Sel label="Projet" k="project" v={v} set={set} opts={p.projects} />
             {p.members.length > 0 && <Sel label="Collaborateur" k="user" v={v} set={set} opts={p.members} />}
             <Sel label="Devise" k="currency" v={v} set={set} opts={p.currencies.map((c) => ({ id: c, name: c }))} />
-            <Sel label="Moyen de paiement" k="payment" v={v} set={set} opts={["credit_card", "debit_card", "cash", "bank_transfer", "octopus", "alipay", "wechat_pay", "apple_pay", "paypal"].map((x) => ({ id: x, name: PAYMENT_LABELS[x] ?? x }))} />
+            <Sel label="Moyen de paiement" k="payment" v={v} set={set} opts={[...p.paymentMethods.map((m) => ({ id: m.id, name: m.name })), { id: "none", name: "Non renseigné" }, ...["credit_card", "debit_card", "cash", "bank_transfer", "octopus", "alipay", "wechat_pay", "apple_pay", "paypal"].map((x) => ({ id: x, name: `Lu sur le reçu : ${PAYMENT_LABELS[x] ?? x}` }))]} />
             <Sel label="Statut d'analyse" k="status" v={v} set={set} opts={["NEEDS_REVIEW", "READY", "VALIDATED", "DUPLICATE_SUSPECTED", "ERROR"].map((x) => ({ id: x, name: ANALYSIS_LABELS[x] ?? x }))} />
             <Sel label="Remboursement" k="reimbursement" v={v} set={set} opts={["PENDING", "IN_REPORT", "APPROVED", "PARTIALLY_PAID", "PAID", "REJECTED", "NOT_REIMBURSABLE"].map((x) => ({ id: x, name: REIMBURSEMENT_LABELS[x] ?? x }))} />
             <div><Label>Montant min. (devise de référence)</Label><Input inputMode="decimal" value={v("min")} onChange={setAmount("min")} className="tabular" /></div>

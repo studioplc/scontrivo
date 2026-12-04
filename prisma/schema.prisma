@@ -31,6 +31,7 @@ model User {
   accounts          Account[]
   twoFactors        TwoFactor[]
   memberships       OrganizationMember[]
+  paymentMethods    PaymentMethod[]      @relation("PaymentMethodOwner")
   settings          UserSettings?
   expenses          Expense[]            @relation("ExpenseOwner")
   documents         Document[]           @relation("DocumentUploader")
@@ -182,6 +183,9 @@ model OrganizationMember {
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   role           Role         @default(EMPLOYEE)
   isActive       Boolean      @default(true)
+  /** Used for new expenses when the receipt says nothing about how it was paid. */
+  defaultPaymentMethodId String?
+  defaultPaymentMethod   PaymentMethod? @relation("DefaultPaymentMethod", fields: [defaultPaymentMethodId], references: [id], onDelete: SetNull)
   createdAt      DateTime     @default(now())
 
   @@unique([organizationId, userId])
@@ -432,17 +436,28 @@ model ExchangeRate {
   @@index([base, quote, rateDate])
 }
 
+/**
+ * A way the user pays ("Ma carte pro", "Espèces"…). ownerId null = shared by the whole organisation (managed by admins);
+ * otherwise personal to one member (visible to them, and to admins for reporting).
+ */
 model PaymentMethod {
   id             String       @id @default(uuid(7))
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ownerId        String?
+  owner          User?        @relation("PaymentMethodOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   label          String
-  type           String       // credit_card | debit_card | cash | bank_transfer | company_card | other
+  type           String       // credit_card | debit_card | company_card | cash | bank_transfer | mobile_wallet | prepaid | check | other
+  network        String?      // visa | mastercard | amex | cb | unionpay | jcb | other (cards only)
   last4          String?      @db.VarChar(4) // never the full PAN
   isCompanyPaid  Boolean      @default(false)
+  color          String       @default("#6558F5")
+  archived       Boolean      @default(false)
+  createdAt      DateTime     @default(now())
   expenses       Expense[]
+  defaultFor     OrganizationMember[] @relation("DefaultPaymentMethod")
 
-  @@unique([organizationId, label])
+  @@index([organizationId, ownerId])
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -679,6 +694,7 @@ model Expense {
 
   paymentMethodId  String?
   paymentMethod    PaymentMethod? @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+  paymentMethodSource String?     // card (last 4 digits on the receipt) | type | default | manual
   paymentType      String?
   cardLast4        String?        @db.VarChar(4)
 
@@ -722,6 +738,7 @@ model Expense {
   @@index([organizationId, merchantId])
   @@index([organizationId, categoryId])
   @@index([organizationId, reimbursementStatus])
+  @@index([organizationId, paymentMethodId])
   @@index([organizationId, invoiceNumber])
   @@index([organizationId, ownerId])
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "expense_searchtext_trgm")

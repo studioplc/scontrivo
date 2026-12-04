@@ -4,7 +4,7 @@ import { requirePageContext } from "@/server/tenancy";
 import { db } from "@/server/db";
 import { periodRange, previousRange } from "@/components/shell/period";
 import { parseFilters, expensesHref } from "@/server/analytics/filters";
-import { getKpis, getMonthlyTrend, getByCategory, getByCurrency, getTopSuppliers, getByProject, getByUser, getByField, getReimbursementTrend, forecastNext } from "@/server/analytics";
+import { getKpis, getMonthlyTrend, getByCategory, getByCurrency, getTopSuppliers, getByProject, getByUser, getByField, getByPaymentMethod, getReimbursementTrend, forecastNext } from "@/server/analytics";
 import { getBudgets } from "@/server/analytics/budgets";
 import { scopeSql, s } from "@/server/analytics/sql";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +21,6 @@ export const metadata = { title: "Analyses" };
 
 const PERIOD_LABEL: Record<string, string> = { monthly: "mensuel", quarterly: "trimestriel", yearly: "annuel" };
 const FREQ_LABEL: Record<string, string> = { weekly: "hebdomadaire", monthly: "mensuel", quarterly: "trimestriel", yearly: "annuel" };
-const PAYMENT_LABEL: Record<string, string> = { CASH: "Espèces", CREDIT_CARD: "Carte de crédit", DEBIT_CARD: "Carte de débit", BANK_TRANSFER: "Virement", COMPANY_CARD: "Carte société", OCTOPUS: "Octopus", FPS: "FPS", PAYME: "PayMe", ALIPAY: "Alipay", WECHAT_PAY: "WeChat Pay", PAYPAL: "PayPal", CHEQUE: "Chèque", OTHER: "Autre" };
 
 // Travel parent categories — English (older orgs) and French (current defaults) names.
 const TRAVEL = ["Travel", "Accommodation", "Flights", "Ground Transportation", "Voyages", "Hébergement", "Vols", "Transport terrestre"];
@@ -44,7 +43,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     getByProject(ctx, range, f),
     ctx.can("expense:read:all") ? getByUser(ctx, range, f) : Promise.resolve([]),
     getByField(ctx, range, "country", f),
-    getByField(ctx, range, "paymentType", f),
+    getByPaymentMethod(ctx, range, f),
     getReimbursementTrend(ctx, 12),
     getBudgets(ctx),
     getFilterOptions(ctx),
@@ -138,7 +137,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         </Card>
         <Card>
           <CardHeader><CardTitle>Par moyen de paiement</CardTitle></CardHeader>
-          <CardContent><BarBreakdown items={payments.map((c) => ({ key: c.id ?? "none", label: c.id ? (PAYMENT_LABEL[c.id] ?? c.id.replace(/_/g, " ")) : "Inconnu", value: Number(c.total), href: c.id ? expensesHref({ ...f, range, payment: c.id }) : undefined }))} currency={cur} max={6} /></CardContent>
+          <CardContent><BarBreakdown items={payments.map((c) => ({ key: c.id ?? "none", label: c.name, color: c.color, value: Number(c.total), secondary: `${c.count}×`, href: expensesHref({ ...f, range, payment: c.id ?? "none" }) }))} currency={cur} max={6} /></CardContent>
         </Card>
       </div>
 

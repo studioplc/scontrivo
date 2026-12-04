@@ -7,6 +7,7 @@
     "profile": { "title": "My profile", "description": "Name, photo, language, time zone and security." },
     "automation": { "title": "Processing & automation", "description": "Autopilot mode, automatic validation and controls." },
     "notifications": { "title": "Notifications", "description": "Choose how you are notified." },
+    "paymentMethods": { "title": "Payment methods", "description": "Your cards, cash and wallets, recognised on receipts." },
     "organization": { "title": "Organization", "description": "Company details, reference currency and policies." },
     "ai": { "title": "AI", "description": "Claude model, API key, limits and usage." },
     "currency": { "title": "Currencies", "description": "Reference currency, exchange rates and conversion policy." },
