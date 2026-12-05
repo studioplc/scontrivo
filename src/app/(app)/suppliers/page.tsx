@@ -3,7 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { Store } from "lucide-react";
 import { requirePageContext } from "@/server/tenancy";
 import { db } from "@/server/db";
-import { periodRange } from "@/components/shell/period";
+import { resolveRange } from "@/components/shell/period";
 import { scopeSql, s } from "@/server/analytics/sql";
 import { PageHeader, EmptyState } from "@/components/ui/misc";
 import { Card } from "@/components/ui/card";
@@ -16,7 +16,7 @@ const PAGE = 50;
 export default async function SuppliersPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const ctx = await requirePageContext();
   const sp = await searchParams;
-  const range = periodRange(sp.period ?? "all");
+  const range = resolveRange(sp, "all");
   const q = (sp.q ?? "").trim().slice(0, 80);
   const page = Math.max(1, Number(sp.page) || 1);
   const sort = ({ total: Prisma.sql`total DESC`, count: Prisma.sql`n DESC`, recent: Prisma.sql`last DESC NULLS LAST`, name: Prisma.sql`m.name ASC` } as Record<string, Prisma.Sql>)[sp.sort ?? "total"] ?? Prisma.sql`total DESC`;

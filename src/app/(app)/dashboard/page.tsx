@@ -3,7 +3,7 @@ import { ArrowDownRight, ArrowUpRight, Camera, FileWarning, Inbox, Loader2, PenL
 import { requirePageContext } from "@/server/tenancy";
 import { db } from "@/server/db";
 import { getKpis, getMonthlyTrend, getByCategory, getTopSuppliers, getRecentExpenses, getInsights, forecastNext } from "@/server/analytics";
-import { periodRange } from "@/components/shell/period";
+import { rangeQuery, resolveRange } from "@/components/shell/period";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/misc";
@@ -18,7 +18,7 @@ export const metadata = { title: "Tableau de bord" };
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const ctx = await requirePageContext();
   const sp = await searchParams;
-  const range = periodRange(sp.period ?? "this-month");
+  const range = resolveRange(sp, "this-month");
   const cur = ctx.org.baseCurrency;
   const anyExpense = await db.expense.findFirst({ where: { organizationId: ctx.orgId, deletedAt: null }, select: { id: true } });
   const anyDoc = anyExpense ? true : !!(await db.document.findFirst({ where: { organizationId: ctx.orgId }, select: { id: true } }));
@@ -86,7 +86,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Card>
         <Card className="p-5">
           <h2 className="mb-3 text-sm font-semibold">Par catégorie</h2>
-          <DonutBreakdown items={byCat.map((c) => ({ key: c.id ?? "none", label: c.name, value: Number(c.total), color: c.color, share: c.share, href: c.id ? `/expenses?category=${c.id}&period=${range.id}` : undefined }))} currency={cur} />
+          <DonutBreakdown items={byCat.map((c) => ({ key: c.id ?? "none", label: c.name, value: Number(c.total), color: c.color, share: c.share, href: c.id ? `/expenses?category=${c.id}&${rangeQuery(range)}` : undefined }))} currency={cur} />
         </Card>
       </div>
 

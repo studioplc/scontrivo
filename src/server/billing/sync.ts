@@ -154,7 +154,7 @@ export async function handleStripeEvent(event: Stripe.Event) {
       if (r && event.type === "invoice.payment_failed")
         await notify(r.orgId, "admins", {
           type: "billing_payment_failed",
-          title: "Échec du paiement de votre abonnement DolceBazar",
+          title: "Échec du paiement de votre abonnement Impekko",
           body: "Mettez à jour votre moyen de paiement dans Paramètres → Facturation. Vos données restent accessibles ; Stripe retentera le paiement automatiquement.",
           href: "/settings/billing",
         });

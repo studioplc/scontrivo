@@ -2,7 +2,7 @@ import { Queue } from "bullmq";
 import { redis } from "./connection";
 import { db } from "../db";
 
-export const QUEUE = { extract: "ai-extract", maintenance: "maintenance" } as const;
+export const QUEUE = { extract: "ai-extract", maintenance: "maintenance", drive: "drive-sync" } as const;
 
 const queues = new Map<string, Queue>();
 export function queue(name: string) {
@@ -35,4 +35,31 @@ export async function enqueueExtraction(orgId: string, documentId: string, opts?
 /** PDF thumbnail (page 1), rendered by the worker after import. Idempotent per document. */
 export async function enqueuePdfPreview(documentId: string) {
   await queue(QUEUE.maintenance).add("pdf-preview", { documentId }, { jobId: `pdf-preview-${documentId}`, attempts: 2, backoff: { type: "fixed", delay: 10_000 } });
+}
+
+/**
+ * Google Drive copy of one member's receipts. One job per integration at a time; when a run is already going,
+ * a single follow-up run is queued so receipts that arrive meanwhile are not forgotten.
+ */
+export async function enqueueDriveSync(integrationId: string, delayMs = 0) {
+  const q = queue(QUEUE.drive);
+  const opts = { attempts: 3, backoff: { type: "exponential", delay: 60_000 }, delay: delayMs };
+  for (const jobId of [`drive-${integrationId}`, `drive-${integrationId}-next`]) {
+    const existing = await q.getJob(jobId);
+    if (!existing) return q.add("sync", { integrationId }, { ...opts, jobId });
+    const state = await existing.getState();
+    if (state === "waiting" || state === "delayed" || state === "prioritized") return existing;
+    if (state === "completed" || state === "failed") {
+      await existing.remove().catch(() => undefined);
+      return q.add("sync", { integrationId }, { ...opts, jobId });
+    }
+    // active: try the follow-up slot
+  }
+  return null;
+}
+
+/** After a new receipt was analysed: copy it to the Drive of the members who connected one. */
+export async function enqueueDriveSyncForOrg(orgId: string, delayMs = 30_000) {
+  const list = await db.integration.findMany({ where: { organizationId: orgId, type: "GOOGLE_DRIVE", status: { in: ["CONNECTED", "ERROR"] } }, select: { id: true } });
+  for (const i of list) await enqueueDriveSync(i.id, delayMs);
 }

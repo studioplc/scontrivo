@@ -1,4 +1,4 @@
-// DolceBazar — PostgreSQL data model
+// Impekko — PostgreSQL data model
 // Conventions:
 //  - Every tenant-owned row carries organizationId and is always queried through it (see src/server/tenancy.ts).
 //  - Money is stored as DECIMAL, never float. Amounts: Decimal(18,4). Exchange rates: Decimal(24,10).
@@ -1006,6 +1006,7 @@ model Integration {
   updatedAt      DateTime          @updatedAt
   credential     IntegrationCredential?
   syncJobs       SynchronizationJob[]
+  driveFiles     GoogleDriveFile[]
 
   @@unique([organizationId, userId, type])
 }
@@ -1027,17 +1028,21 @@ model GoogleDriveFile {
   documentId     String?
   document       Document?    @relation(fields: [documentId], references: [id], onDelete: SetNull)
   reportId       String?
+  integrationId  String?
+  integration    Integration? @relation(fields: [integrationId], references: [id], onDelete: Cascade)
   driveFileId    String
   driveFolderId  String?
   name           String
   webViewLink    String?
-  variant        String       @default("original") // original | optimized | report
+  variant        String       @default("original") // original | optimized | report | data:<year> (yearly CSV of the expenses)
   md5Checksum    String?
   lastCheckedAt  DateTime?
   remoteMissing  Boolean      @default(false)
   createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
 
   @@unique([organizationId, driveFileId])
+  @@unique([integrationId, documentId, variant])
   @@index([documentId])
 }
 
@@ -1217,7 +1222,7 @@ model BackupRecord {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Billing (DolceBazar plans). Plans / versions / prices live in code (src/lib/plans.ts);
+// Billing (Impekko plans). Plans / versions / prices live in code (src/lib/plans.ts);
 // provider price IDs are server-side env (src/server/billing/prices.ts). Not to be confused with
 // `Subscription` above (detected recurring merchant charges).
 // ─────────────────────────────────────────────────────────────

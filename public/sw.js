@@ -1,4 +1,4 @@
-/* DolceBazar service worker — app-shell caching + offline page + share target.
+/* Impekko service worker — app-shell caching + offline page + share target.
    Captured receipts are persisted by the page in IndexedDB (never only in memory),
    so a network drop can never lose a document. */
 const VERSION = "v2-fr";

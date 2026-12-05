@@ -33,14 +33,12 @@ export default function OpengraphImage() {
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <svg width="56" height="56" viewBox="0 0 32 32">
               <rect width="32" height="32" rx="9" fill={C.electric} />
-              <g fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M8 12.5V10a2 2 0 0 1 2-2h2.5M19.5 8H22a2 2 0 0 1 2 2v2.5M24 19.5V22a2 2 0 0 1-2 2h-2.5M12.5 24H10a2 2 0 0 1-2-2v-2.5" />
-                <path d="m11.8 16.2 2.9 2.9 5.6-6" />
-              </g>
+              {[12.6, 17.8, 23].map((y) => <rect key={y} x="12.5" y={y} width="7" height="4" rx="1.2" fill="#fff" />)}
+              <circle cx="16" cy="7.6" r="3.2" fill={C.mint} />
             </svg>
             <div style={{ display: "flex", fontSize: 40, fontWeight: 700, color: "#fff", letterSpacing: -1.5 }}>
-              {BRAND.name.toLowerCase()}
-              <span style={{ color: C.lavender }}>.</span>
+              {BRAND.name}
+              <span style={{ color: C.mint }}>.</span>
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>

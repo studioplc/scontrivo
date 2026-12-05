@@ -26,6 +26,7 @@ export function FiltersBar({ options, showUsers }: { options: FilterOptions; sho
   const set = (k: string, v: string) => {
     const n = new URLSearchParams(sp.toString());
     if (v) n.set(k, v); else n.delete(k);
+    if (k === "period") { n.delete("from"); n.delete("to"); }
     router.push(`${pathname}?${n.toString()}`, { scroll: false });
   };
   const active = KEYS.filter((k) => sp.get(k));
@@ -38,7 +39,9 @@ export function FiltersBar({ options, showUsers }: { options: FilterOptions; sho
   const parents = options.categories.filter((c) => !c.parentId);
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">
-      {sel("period", "Période", PERIODS.map((p) => [p.id, p.label]))}
+      {sp.get("from") || sp.get("to")
+        ? <NativeSelect aria-label="Période" value="custom" onChange={(e) => set("period", e.target.value)} className="h-8 w-auto min-w-0 max-w-44 text-[13px]"><option value="custom">Dates personnalisées</option>{PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</NativeSelect>
+        : sel("period", "Période", PERIODS.map((p) => [p.id, p.label]))}
       {sel("category", "Toutes les catégories", parents.flatMap((p) => [[p.id, p.name] as [string, string], ...options.categories.filter((c) => c.parentId === p.id).map((c) => [c.id, `  ↳ ${c.name}`] as [string, string])]))}
       {sel("supplier", "Tous les fournisseurs", options.suppliers.map((s) => [s.id, s.name]))}
       {options.projects.length > 0 && sel("project", "Tous les projets", options.projects.map((p) => [p.id, p.name]))}
@@ -49,7 +52,7 @@ export function FiltersBar({ options, showUsers }: { options: FilterOptions; sho
       {sel("reimbursement", "Tous les remboursements", REIMB as [string, string][])}
       {options.costCenters.length > 0 && sel("costCenter", "Tous les centres de coût", options.costCenters.map((c) => [c.id, c.name]))}
       {active.length > 0 && (
-        <Button variant="ghost" size="sm" onClick={() => { const n = new URLSearchParams(); if (sp.get("period")) n.set("period", sp.get("period")!); router.push(`${pathname}?${n}`); }}>
+        <Button variant="ghost" size="sm" onClick={() => { const n = new URLSearchParams(); for (const k of ["period", "from", "to"]) if (sp.get(k)) n.set(k, sp.get(k)!); router.push(`${pathname}?${n}`); }}>
           <X />Effacer ({active.length})
         </Button>
       )}

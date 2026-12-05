@@ -54,7 +54,7 @@ export function PaymentMethodsManager({ rows, canManageShared, currency }: { row
         <div>
           <p className="font-medium">Reconnaissance automatique</p>
           <p className="mt-0.5 text-muted">
-            Quand un reçu indique les 4 derniers chiffres d’une carte, la dépense est associée à la bonne carte. Sinon DolceBazar s’appuie sur le type de paiement lu (espèces, Alipay…) puis sur votre moyen <strong className="font-medium text-foreground">par défaut</strong>.
+            Quand un reçu indique les 4 derniers chiffres d’une carte, la dépense est associée à la bonne carte. Sinon Impekko s’appuie sur le type de paiement lu (espèces, Alipay…) puis sur votre moyen <strong className="font-medium text-foreground">par défaut</strong>.
             Attribuez une carte sans numéro à un reçu qui en montre un : ses 4 chiffres sont retenus pour la suite.
           </p>
           {!hasDefault && <p className="mt-2 text-amber-700 dark:text-amber-300">Astuce : choisissez un moyen par défaut (étoile) pour que vos dépenses soient toujours rattachées.</p>}

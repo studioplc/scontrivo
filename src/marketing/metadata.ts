@@ -22,7 +22,7 @@ export async function marketingMetadata(path: string, page: PageKey, searchParam
     },
     openGraph: {
       type: "website",
-      siteName: "DolceBazar",
+      siteName: "Impekko",
       title,
       description,
       url: url(locale),

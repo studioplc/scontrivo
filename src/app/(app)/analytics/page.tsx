@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Globe2, Plane, Repeat } from "lucide-react";
 import { requirePageContext } from "@/server/tenancy";
 import { db } from "@/server/db";
-import { periodRange, previousRange } from "@/components/shell/period";
+import { resolveRange, previousRange } from "@/components/shell/period";
 import { parseFilters, expensesHref } from "@/server/analytics/filters";
 import { getKpis, getMonthlyTrend, getByCategory, getByCurrency, getTopSuppliers, getByProject, getByUser, getByField, getByPaymentMethod, getReimbursementTrend, forecastNext } from "@/server/analytics";
 import { getBudgets } from "@/server/analytics/budgets";
@@ -28,8 +28,7 @@ const TRAVEL = ["Travel", "Accommodation", "Flights", "Ground Transportation", "
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await requirePageContext();
   const sp = await searchParams;
-  const period = typeof sp.period === "string" ? sp.period : "last-12m";
-  const range = periodRange(period);
+  const range = resolveRange(sp, "last-12m");
   const f = parseFilters(sp);
   const cur = ctx.org.baseCurrency;
   const yoyRange = { from: new Date(Date.UTC(range.from.getUTCFullYear() - 1, range.from.getUTCMonth(), range.from.getUTCDate())), to: new Date(Date.UTC(range.to.getUTCFullYear() - 1, range.to.getUTCMonth(), range.to.getUTCDate())) };

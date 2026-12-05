@@ -32,7 +32,7 @@ function numFmt(decimals: number) {
 
 export async function toXlsx(rows: ExportExpense[], cols: ExportColumnKey[], base: string, title: string): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "DolceBazar";
+  wb.creator = "Impekko";
   wb.created = new Date();
   const ws = wb.addWorksheet("Dépenses", { views: [{ state: "frozen", ySplit: 1 }] });
   ws.columns = cols.map((c) => ({ header: columnLabel(c, base), key: c, width: c === "description" || c === "supplier" ? 32 : c === "receiptFile" ? 44 : 16 }));

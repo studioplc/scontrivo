@@ -36,7 +36,7 @@ export default async function PaymentMethodsPage() {
   });
   return (
     <>
-      <PageHeader title="Moyens de paiement" description="Vos cartes, espèces et portefeuilles. DolceBazar les reconnaît sur les reçus pour classer vos dépenses et alimenter filtres et analyses." />
+      <PageHeader title="Moyens de paiement" description="Vos cartes, espèces et portefeuilles. Impekko les reconnaît sur les reçus pour classer vos dépenses et alimenter filtres et analyses." />
       <PaymentMethodsManager rows={rows} canManageShared={ctx.can("categories:manage")} currency={org.baseCurrency} />
     </>
   );

@@ -105,7 +105,7 @@ de correction, précision des validations automatiques (part non corrigée ensui
 
 ## Limites connues (à ne pas présenter comme opérationnel)
 
-- **Gmail et Google Drive ne sont pas disponibles** : ces intégrations ont été retirées ; l'option Drive est affichée comme indisponible.
+- **Gmail n'est pas disponible** (intégration retirée). **Google Drive** : copie des justificatifs et d'un CSV annuel dans le Drive de chaque membre, voir [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md).
 - Le redressement de perspective et l'amélioration d'image sont faits **côté navigateur** à la capture ; le serveur ne fait qu'optimiser et mesurer le flou.
 - Détection de doublons visuels limitée à l'empreinte perceptuelle (dHash) ; pas de modèle de similarité d'image.
 - Le score est une heuristique calibrée sur des règles, pas un modèle statistique entraîné ; les seuils sont à ajuster avec les statistiques réelles.

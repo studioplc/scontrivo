@@ -3,26 +3,26 @@ import type { MarketingDictionary } from "./en";
 /** Textes marketing en français. Les valeurs {n} viennent de src/lib/plans.ts — aucun prix ni quota en dur ici. */
 const fr: MarketingDictionary = {
   meta: {
-    title: "DolceBazar — Scanner de reçus IA et gestion des dépenses",
+    title: "Impekko — Scanner de reçus IA et gestion des dépenses",
     description:
-      "Photographiez vos reçus et factures, laissez l’IA extraire les informations, gérez vos dépenses en plusieurs devises et exportez des rapports clairs. Commencez gratuitement avec DolceBazar.",
-    ogAlt: "DolceBazar — un reçu transformé en dépense structurée",
+      "Photographiez vos reçus et factures, laissez l’IA extraire les informations, gérez vos dépenses en plusieurs devises et exportez des rapports clairs. Commencez gratuitement avec Impekko.",
+    ogAlt: "Impekko — un reçu transformé en dépense structurée",
     pages: {
       pricing: {
-        title: "Tarifs — DolceBazar",
+        title: "Tarifs — Impekko",
         description: "Des offres simples en euros : commencez gratuitement avec des scans IA chaque mois, passez à l’offre supérieure quand vous en avez besoin. Paiement mensuel ou annuel.",
       },
       features: {
-        title: "Fonctionnalités — DolceBazar",
+        title: "Fonctionnalités — Impekko",
         description: "Extraction IA des reçus et factures, capture mobile, multidevise avec taux historiques, IA Mistral, notes de frais et analyses.",
       },
       security: {
-        title: "Sécurité et traitement des données — DolceBazar",
+        title: "Sécurité et traitement des données — Impekko",
         description: "Où sont stockés vos documents, ce qui est envoyé à Mistral AI pour l’analyse, comment les secrets sont chiffrés et comment vous gardez le contrôle.",
       },
-      terms: { title: "Conditions d’utilisation (projet) — DolceBazar", description: "Projet de conditions d’utilisation de DolceBazar." },
-      privacy: { title: "Politique de confidentialité (projet) — DolceBazar", description: "Projet de politique de confidentialité de DolceBazar." },
-      cookies: { title: "Politique cookies (projet) — DolceBazar", description: "Projet de politique cookies de DolceBazar." },
+      terms: { title: "Conditions d’utilisation (projet) — Impekko", description: "Projet de conditions d’utilisation d’Impekko." },
+      privacy: { title: "Politique de confidentialité (projet) — Impekko", description: "Projet de politique de confidentialité d’Impekko." },
+      cookies: { title: "Politique cookies (projet) — Impekko", description: "Projet de politique cookies d’Impekko." },
     },
   },
   common: {
@@ -47,7 +47,7 @@ const fr: MarketingDictionary = {
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
     language: "Langue",
-    home: "Accueil DolceBazar",
+    home: "Accueil Impekko",
     mainNav: "Principale",
   },
   hero: {
@@ -55,11 +55,11 @@ const fr: MarketingDictionary = {
     titleA: "Vos dépenses,",
     titleB: "en pilote automatique.",
     subtitle:
-      "Photographiez un reçu ou importez un PDF : DolceBazar le lit, contrôle les montants, convertit les devises, classe la dépense et la valide. Vous n’intervenez que lorsqu’un point mérite votre attention.",
+      "Photographiez un reçu ou importez un PDF : Impekko le lit, contrôle les montants, convertit les devises, classe la dépense et la valide. Vous n’intervenez que lorsqu’un point mérite votre attention.",
     ctaPrimary: "Commencer gratuitement",
     ctaSecondary: "Voir comment ça marche",
     microcopy: "Sans carte bancaire. {n} scans IA offerts chaque mois.",
-    visualLabel: "Illustration : un téléphone photographie un ticket de restaurant et DolceBazar le transforme en dépense validée automatiquement.",
+    visualLabel: "Illustration : un téléphone photographie un ticket de restaurant et Impekko le transforme en dépense validée automatiquement.",
     mock: {
       expenses: "Dépenses",
       thisMonth: "Ce mois-ci",
@@ -79,7 +79,7 @@ const fr: MarketingDictionary = {
     eyebrow: "Essayez maintenant",
     title: "Du reçu à la dépense en quelques secondes.",
     subtitle:
-      "Choisissez un exemple pour voir ce que DolceBazar extrait. Cet aperçu fonctionne dans votre navigateur, rien n’est envoyé. Créez un compte gratuit pour analyser vos propres justificatifs.",
+      "Choisissez un exemple pour voir ce qu’Impekko extrait. Cet aperçu fonctionne dans votre navigateur, rien n’est envoyé. Créez un compte gratuit pour analyser vos propres justificatifs.",
     tablist: "Documents d’exemple",
     tabs: { restaurant: "Restaurant · EUR", invoice: "Facture · GBP", taxi: "Taxi · USD" },
     docTypes: { restaurant: "Reçu", invoice: "Facture", taxi: "Reçu" },
@@ -273,13 +273,13 @@ const fr: MarketingDictionary = {
     tier: "Volume",
     scansUsers: "{scans} scans · {users} utilisateurs",
     them: "{name}",
-    us: "DolceBazar",
+    us: "Impekko",
     saving: "Économie",
     monthly: "Mensuel",
     yearly: "Annuel",
     checked: "Prix du concurrent relevés le {date}. Source :",
     caveats: [
-      "{name} propose aussi la numérisation de reçus papier envoyés par courrier, le suivi kilométrique et des intégrations comptables. DolceBazar ne propose pas ces services au lancement.",
+      "{name} propose aussi la numérisation de reçus papier envoyés par courrier, le suivi kilométrique et des intégrations comptables. Impekko ne propose pas ces services au lancement.",
       "Les offres et quotas des concurrents évoluent ; d’autres versions indexées de leur page affichent des quotas différents. Nous revérifions la source avant toute campagne.",
     ],
   },
@@ -287,10 +287,10 @@ const fr: MarketingDictionary = {
     eyebrow: "FAQ",
     title: "Vos questions, nos réponses.",
     items: [
-      { q: "Dois-je installer une application ?", a: "Non. DolceBazar fonctionne dans votre navigateur et peut être ajouté à l’écran d’accueil des appareils compatibles." },
+      { q: "Dois-je installer une application ?", a: "Non. Impekko fonctionne dans votre navigateur et peut être ajouté à l’écran d’accueil des appareils compatibles." },
       { q: "Puis-je commencer gratuitement ?", a: "Oui, avec {n} scans IA par cycle mensuel, sans carte bancaire." },
       { q: "Puis-je gérer des dépenses en devises étrangères ?", a: "Oui : dollars, livres, francs suisses, yens… Les montants d’origine sont conservés et convertis dans votre devise de référence au taux BCE du jour de la dépense." },
-      { q: "Où sont stockés mes reçus ?", a: "Sur le stockage configuré de DolceBazar, hébergé chez OVHcloud. Les originaux sont conservés sans modification et vous pouvez les exporter à tout moment." },
+      { q: "Où sont stockés mes reçus ?", a: "Sur le stockage configuré d’Impekko, hébergé chez OVHcloud. Les originaux sont conservés sans modification et vous pouvez les exporter à tout moment." },
       { q: "Que se passe-t-il si l’IA se trompe ?", a: "Une dépense n’est validée automatiquement que si tous les contrôles sont satisfaits. Au moindre doute (devise ambiguë, total incertain, doublon possible…), elle vous est présentée avec le point précis à confirmer. Vous pouvez aussi choisir de tout vérifier vous-même." },
       { q: "Que se passe-t-il si j’atteins ma limite ?", a: "Vous gardez l’accès à vos données et pouvez saisir vos dépenses manuellement. Les nouvelles analyses IA sont mises en pause, sauf si vous choisissez explicitement une offre supérieure. Des packs de scans facultatifs sont prévus, mais pas encore disponibles." },
       { q: "Puis-je résilier ?", a: "Oui, depuis vos paramètres de facturation ; l’accès payant continue jusqu’à la fin de la période déjà payée." },
@@ -329,7 +329,7 @@ const fr: MarketingDictionary = {
         title: "Capturer",
         items: [
           { icon: "scan", title: "Extraction IA des reçus et factures", body: "L’IA de Mistral lit images et PDF (les PDF sont d’abord transcrits par Mistral OCR) et renvoie fournisseur, date, totaux, taxes, moyen de paiement et une catégorie suggérée. Les montants sont revérifiés par des règles déterministes, et tout ce qui est incertain est signalé pour vérification." },
-          { icon: "phone", title: "Capture mobile et PWA", body: "Photographiez vos reçus depuis le navigateur de votre téléphone et ajoutez DolceBazar à l’écran d’accueil. Pas de store, pas de téléchargement." },
+          { icon: "phone", title: "Capture mobile et PWA", body: "Photographiez vos reçus depuis le navigateur de votre téléphone et ajoutez Impekko à l’écran d’accueil. Pas de store, pas de téléchargement." },
           { icon: "upload", title: "Import en lot", body: "Déposez PDF et photos (JPG, PNG, WEBP, HEIC, TIFF) dans la boîte de réception. Ils sont analysés en arrière-plan et attendent votre vérification." },
         ],
       },
@@ -430,8 +430,8 @@ const fr: MarketingDictionary = {
       terms: {
         title: "Conditions d’utilisation",
         sections: [
-          { heading: "1. Qui sommes-nous", body: ["DolceBazar est exploité par [Nom de la société], [forme juridique], dont le siège est situé [adresse du siège], [numéro d’immatriculation]."] },
-          { heading: "2. Le service", body: ["DolceBazar vous aide à capturer reçus et factures, à en extraire les informations par IA, à organiser vos dépenses et à exporter des rapports. L’extraction par IA peut comporter des erreurs : vous restez responsable de la vérification des données extraites avant de vous y fier."] },
+          { heading: "1. Qui sommes-nous", body: ["Impekko est exploité par [Nom de la société], [forme juridique], dont le siège est situé [adresse du siège], [numéro d’immatriculation]."] },
+          { heading: "2. Le service", body: ["Impekko vous aide à capturer reçus et factures, à en extraire les informations par IA, à organiser vos dépenses et à exporter des rapports. L’extraction par IA peut comporter des erreurs : vous restez responsable de la vérification des données extraites avant de vous y fier."] },
           { heading: "3. Comptes", body: ["Vous devez fournir des informations exactes et protéger vos identifiants. [Conditions d’éligibilité, comptes d’organisation et membres invités — à compléter.]"] },
           { heading: "4. Offres, facturation et résiliation", body: ["Les offres, prix (en euros, hors taxes applicables) et quotas sont décrits sur la page Tarifs. Les quotas sont renouvelés chaque mois ; aucun dépassement n’est facturé automatiquement.", "Vous pouvez résilier depuis vos paramètres de facturation ; l’accès payant continue jusqu’à la fin de la période déjà payée. [Remboursements, droit de rétractation et taxes — à compléter selon le droit applicable et le type de clientèle.]"] },
           { heading: "5. Vos contenus", body: ["Vous restez propriétaire des documents et données que vous importez. Vous accordez à [Nom de la société] les droits nécessaires pour les héberger, les traiter et les afficher afin de fournir le service."] },

@@ -3,7 +3,7 @@ import { requirePageContext } from "@/server/tenancy";
 import { buildExpenseWhere, buildOrderBy } from "@/server/expenses/query";
 import { PageHeader } from "@/components/ui/misc";
 import { ExpensesView, type ExpenseRow } from "@/components/expenses/expenses-view";
-import { periodRange } from "@/components/shell/period";
+import { periodRange, resolveRange } from "@/components/shell/period";
 import { parseSearchQuery } from "@/server/search/parse";
 import { searchWhere } from "@/server/search/query";
 
@@ -65,7 +65,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     doc: e.documents[0] ? { id: e.documents[0].id, thumb: !!e.documents[0].thumbnailKey, mime: e.documents[0].mimeType } : null, docCount: e._count.documents,
   }));
 
-  const periodLabel = one("from") || one("to") ? "Période personnalisée" : periodRange(one("period") ?? effective.period as string).label;
+  const periodLabel = one("from") || one("to") ? resolveRange({ from: one("from"), to: one("to") }, "last-12m").label : periodRange(one("period") ?? effective.period as string).label;
   return (
     <>
       <PageHeader title="Toutes les dépenses" description={<span className="tabular">{total.toLocaleString("fr-FR")} dépense{total > 1 ? "s" : ""} · {periodLabel}</span>} />

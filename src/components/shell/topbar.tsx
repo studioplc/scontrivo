@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Bell, CalendarDays, Camera, ChevronDown, LogOut, Monitor, Moon, PenLine, Plus, Search, Settings, Sun, Upload, Check, ShieldCheck } from "lucide-react";
+import { Camera, LogOut, Monitor, Moon, PenLine, Plus, Search, Settings, Sun, Upload, Check, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownSeparator, DropdownTrigger } from "@/components/ui/dropdown";
 import { Kbd } from "@/components/ui/misc";
 import { authClient } from "@/lib/auth-client";
 import { initials } from "@/lib/utils";
-import { PERIODS } from "./period";
+import { PeriodPicker } from "./period-picker";
 import { NotificationsButton } from "./notifications";
 import { LogoMark } from "@/components/logo";
 
@@ -18,17 +18,8 @@ const PERIOD_PAGES: Record<string, string> = { "/dashboard": "this-month", "/ana
 export function Topbar({ user, orgs, activeOrgId, superAdmin }: { user: { name: string; email: string; image: string | null }; orgs: { id: string; name: string }[]; activeOrgId: string; superAdmin?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
-  const params = useSearchParams();
   const { theme, setTheme } = useTheme();
-  const period = params.get("period") ?? PERIOD_PAGES[pathname] ?? "this-month";
   const showPeriod = pathname in PERIOD_PAGES;
-
-  const setPeriod = (id: string) => {
-    const sp = new URLSearchParams(params.toString());
-    sp.set("period", id);
-    sp.delete("page");
-    router.push(`${pathname}?${sp.toString()}`);
-  };
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-bg/80 px-4 backdrop-blur-xl sm:h-16 sm:gap-3 sm:px-6">
@@ -42,18 +33,7 @@ export function Topbar({ user, orgs, activeOrgId, superAdmin }: { user: { name: 
         <span className="hidden gap-1 sm:flex"><Kbd>⌘</Kbd><Kbd>K</Kbd></span>
       </button>
       <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-        {showPeriod && (
-          <Dropdown>
-            <DropdownTrigger asChild>
-              <Button variant="secondary" size="sm" className="hidden md:inline-flex"><CalendarDays />{PERIODS.find((p) => p.id === period)?.label ?? "Ce mois-ci"}<ChevronDown className="text-muted" /></Button>
-            </DropdownTrigger>
-            <DropdownContent>
-              {PERIODS.map((p) => (
-                <DropdownItem key={p.id} onSelect={() => setPeriod(p.id)}>{p.id === period ? <Check /> : <span className="size-4" />}{p.label}</DropdownItem>
-              ))}
-            </DropdownContent>
-          </Dropdown>
-        )}
+        {showPeriod && <PeriodPicker defaultPeriod={PERIOD_PAGES[pathname]} />}
         <NotificationsButton />
         <Dropdown>
           <DropdownTrigger asChild>

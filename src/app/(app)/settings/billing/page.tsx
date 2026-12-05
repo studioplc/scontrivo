@@ -107,7 +107,7 @@ export default async function BillingPage() {
         <Card className="overflow-hidden">
           <div className="border-b border-border px-6 py-4">
             <h2 className="text-[15px] font-semibold">Factures</h2>
-            <p className="text-sm text-muted">Émises par Stripe. Les données de carte ne sont jamais stockées par DolceBazar.</p>
+            <p className="text-sm text-muted">Émises par Stripe. Les données de carte ne sont jamais stockées par Impekko.</p>
           </div>
           {invoices.length === 0 ? (
             <EmptyState icon={FileText} title="Aucune facture pour l’instant" description="Les factures apparaîtront ici après le premier paiement." />

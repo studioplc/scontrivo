@@ -66,11 +66,11 @@ export async function emailReport(ctx: Ctx, reportId: string, to: string, messag
   const nodemailer = await import("nodemailer");
   const transport = nodemailer.createTransport(process.env.SMTP_URL);
   await transport.sendMail({
-    from: process.env.MAIL_FROM ?? "DolceBazar <no-reply@localhost>",
+    from: process.env.MAIL_FROM ?? "Impekko <no-reply@localhost>",
     to,
     replyTo: ctx.user.email,
     subject: `Note de frais ${reportRef(report.number)} — ${report.title}`,
-    text: `${message ? message + "\n\n" : ""}Bonjour,\n\nVeuillez trouver ci-joint la note de frais ${reportRef(report.number)} de ${report.owner.name}.\n\nTotal : ${fmt(report.total, report.currency)}\n\nCordialement,\nDolceBazar`,
+    text: `${message ? message + "\n\n" : ""}Bonjour,\n\nVeuillez trouver ci-joint la note de frais ${reportRef(report.number)} de ${report.owner.name}.\n\nTotal : ${fmt(report.total, report.currency)}\n\nCordialement,\nImpekko`,
     attachments: [{ filename, content: buffer, contentType: "application/pdf" }],
   });
   await audit({ orgId: ctx.orgId, userId: ctx.userId, action: "report.emailed", entityType: "ExpenseReport", entityId: reportId, metadata: { to } });

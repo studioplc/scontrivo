@@ -6,7 +6,7 @@ import { requirePageContext } from "@/server/tenancy";
 import { PageHeader, EmptyState, Money } from "@/components/ui/misc";
 import { AnalysisBadge } from "@/components/ui/status";
 import { Button } from "@/components/ui/button";
-import { periodRange } from "@/components/shell/period";
+import { resolveRange } from "@/components/shell/period";
 import { formatDate, cn } from "@/lib/utils";
 
 export const metadata = { title: "Justificatifs" };
@@ -18,7 +18,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
   const ctx = await requirePageContext();
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
-  const range = periodRange(sp.period ?? "last-12m");
+  const range = resolveRange(sp, "last-12m");
   const where: Prisma.DocumentWhereInput = {
     organizationId: ctx.orgId,
     ...(ctx.can("expense:read:all") ? {} : { uploadedById: ctx.userId }),

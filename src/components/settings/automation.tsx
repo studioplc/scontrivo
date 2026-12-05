@@ -6,7 +6,6 @@ import { Check, Gauge, Loader2, Plane, ShieldCheck, UserCheck, X } from "lucide-
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import { updateAutomationSettings } from "@/server/settings/actions";
 import { cn } from "@/lib/utils";
 import { Section, Stat, ToggleRow, useActionRunner } from "./kit";
@@ -78,7 +77,7 @@ export function AutomationSettingsForm({ initial, canEdit, baseCurrency, categor
           <ToggleRow label="Conversion automatique des devises" description="Taux historique BCE à la date de la transaction. Désactivée : chaque conversion doit être confirmée."><Switch disabled={!canEdit} checked={f.autoConvert} onCheckedChange={(v) => set("autoConvert", v)} /></ToggleRow>
           <ToggleRow label="Détection des doublons" description="Empreinte du fichier, image, numéro de facture, fournisseur, date et montant. Rien n’est jamais supprimé automatiquement."><Switch disabled={!canEdit} checked={f.duplicateDetection} onCheckedChange={(v) => set("duplicateDetection", v)} /></ToggleRow>
           <ToggleRow label="Nouvelle tentative automatique" description="En cas d’erreur technique (service d’IA indisponible, réseau) : jusqu’à 4 tentatives espacées progressivement."><Switch disabled={!canEdit} checked={f.autoRetry} onCheckedChange={(v) => set("autoRetry", v)} /></ToggleRow>
-          <ToggleRow label="Synchronisation Google Drive" description="Non disponible pour le moment : l’intégration Google Drive n’est pas active sur ce service. Vos originaux restent conservés en sécurité dans l’application."><Badge>Indisponible</Badge></ToggleRow>
+          <ToggleRow label="Copie dans Google Drive" description="Chaque justificatif et un tableau annuel de vos dépenses sont copiés dans votre propre Google Drive. Se règle par membre, avec une simple autorisation Google."><Button asChild variant="secondary" size="sm"><Link href="/settings/google-drive">Configurer</Link></Button></ToggleRow>
         </div>
       </Section>
 
@@ -157,7 +156,6 @@ export function AutomationPerformance({ s }: { s: AutomationStats }) {
         <Stat label="Temps de traitement" value={fmtDuration(s.medianSeconds)} hint={s.avgSeconds != null ? `médiane · moyenne ${fmtDuration(s.avgSeconds)}` : undefined} />
         <Stat label="Erreurs techniques" value={fmtPct(s.errorRatePct)} hint={`${s.errors} document${s.errors > 1 ? "s" : ""}`} />
         <Stat label="Coût moyen d’analyse" value={s.avgCostUsd ? `${Number(s.avgCostUsd).toLocaleString("fr-FR", { maximumFractionDigits: 4 })} $` : "—"} hint={`${Number(s.totalCostUsd).toLocaleString("fr-FR")} $ au total`} />
-        <Stat label="Synchronisation Google Drive" value="—" hint="Intégration indisponible" />
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-xs text-muted"><Gauge className="size-3.5" />La précision mesure la part des dépenses validées automatiquement qui n’ont pas été corrigées ensuite.</p>
     </Section>

@@ -21,7 +21,7 @@ const schema = z.object({
   CLAMAV_HOST: z.string().optional(),
   CLAMAV_PORT: z.coerce.number().default(3310),
   SMTP_URL: z.string().optional(),
-  MAIL_FROM: z.string().default("DolceBazar <no-reply@localhost>"),
+  MAIL_FROM: z.string().default("Impekko <no-reply@localhost>"),
   ALLOW_SIGNUP: z.enum(["true", "false"]).default("true"),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),

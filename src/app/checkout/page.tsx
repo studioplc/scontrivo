@@ -35,7 +35,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   if (sel.planId === "free")
     return (
       <Notice title="Forfait Free" body="Le forfait Free ne nécessite aucun moyen de paiement. Vous pouvez commencer dès maintenant.">
-        <Button asChild><Link href="/dashboard">Accéder à DolceBazar</Link></Button>
+        <Button asChild><Link href="/dashboard">Accéder à Impekko</Link></Button>
       </Notice>
     );
 

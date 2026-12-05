@@ -9,7 +9,7 @@ import { isSuperAdminEmail } from "./admin-emails";
 import { socialProvidersConfig } from "./auth-providers";
 
 export const auth = betterAuth({
-  appName: "DolceBazar",
+  appName: "Impekko",
   baseURL: process.env.BETTER_AUTH_URL ?? process.env.APP_URL,
   secret: process.env.BETTER_AUTH_SECRET,
   database: prismaAdapter(db, { provider: "postgresql" }),
@@ -48,7 +48,7 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [twoFactor({ issuer: "DolceBazar" }), nextCookies()],
+  plugins: [twoFactor({ issuer: "Impekko" }), nextCookies()],
 });
 
 export type AuthSession = typeof auth.$Infer.Session;

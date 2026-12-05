@@ -77,8 +77,8 @@ function truncate(text: string, font: PDFFont, size: number, max: number) {
 export async function buildExpensesPdf(input: PdfInput): Promise<Buffer> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(safe(input.title));
-  pdf.setProducer("DolceBazar");
-  pdf.setCreator("DolceBazar");
+  pdf.setProducer("Impekko");
+  pdf.setCreator("Impekko");
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const base = input.baseCurrency;

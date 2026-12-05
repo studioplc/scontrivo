@@ -1,6 +1,6 @@
 # Billing — plans, quotas and Stripe
 
-DolceBazar sells four plans (Free, Personal, Pro, Business — internal ids `free`, `starter`, `pro`, `business`). **The single source of truth for prices, quotas
+Impekko sells four plans (Free, Personal, Pro, Business — internal ids `free`, `starter`, `pro`, `business`). **The single source of truth for prices, quotas
 and features is `src/lib/plans.ts`**; never duplicate a number elsewhere. Stripe only holds the matching
 recurring Prices, referenced server-side by env (`src/server/billing/prices.ts`).
 
@@ -15,9 +15,9 @@ except by the operator's grant script.
 
    | Product | Monthly price | Yearly price | Env vars |
    |---|---|---|---|
-   | DolceBazar Personal | 3,99 € / month | 39,99 € / year | `STRIPE_PRICE_STARTER_MONTHLY`, `STRIPE_PRICE_STARTER_YEARLY` |
-   | DolceBazar Pro | 7,99 € / month | 79,99 € / year | `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` |
-   | DolceBazar Business | 19,99 € / month | 199,99 € / year | `STRIPE_PRICE_BUSINESS_MONTHLY`, `STRIPE_PRICE_BUSINESS_YEARLY` |
+   | Impekko Personal | 3,99 € / month | 39,99 € / year | `STRIPE_PRICE_STARTER_MONTHLY`, `STRIPE_PRICE_STARTER_YEARLY` |
+   | Impekko Pro | 7,99 € / month | 79,99 € / year | `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` |
+   | Impekko Business | 19,99 € / month | 199,99 € / year | `STRIPE_PRICE_BUSINESS_MONTHLY`, `STRIPE_PRICE_BUSINESS_YEARLY` |
 
    Use "tax behaviour: exclusive" if you enable Stripe Tax. Copy each `price_…` id into `.env`.
 3. **API key** — Developers → API keys → secret key `sk_test_…` → `STRIPE_SECRET_KEY`. (A restricted key works too:
@@ -33,7 +33,7 @@ except by the operator's grant script.
    Copy the signing secret `whsec_…` → `STRIPE_WEBHOOK_SECRET`.
 5. **Customer Portal** — Settings → Billing → Customer portal: enable *payment methods*, *billing information*,
    *invoice history* and *cancellation* (mode: **at end of billing period**, no retention offers — the spec forbids a
-   dissuasive flow). Plan switching is done in DolceBazar (Settings → Billing), so it may stay disabled in the portal;
+   dissuasive flow). Plan switching is done in Impekko (Settings → Billing), so it may stay disabled in the portal;
    if you enable it, list only the 6 prices above and set downgrades to "wait until end of period".
 6. Optional: **Stripe Tax** (registrations per country) then `STRIPE_AUTOMATIC_TAX=true`. Default `false` = no tax
    calculation. Also set the **default currency / statement descriptor / invoice template** in Stripe settings.

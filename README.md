@@ -1,4 +1,4 @@
-# DolceBazar
+# Impekko
 
 **Capture anything. Understand everything. Organize automatically.**
 

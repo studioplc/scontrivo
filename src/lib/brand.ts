@@ -1,14 +1,14 @@
-/** DolceBazar brand. Name/colours can still be overridden at build time for a white-label install. */
+/** Impekko brand. Name/colours can still be overridden at build time for a white-label install. */
 export const BRAND = {
-  name: process.env.NEXT_PUBLIC_BRAND_NAME ?? "DolceBazar",
-  short: process.env.NEXT_PUBLIC_BRAND_SHORT ?? "DolceBazar",
+  name: process.env.NEXT_PUBLIC_BRAND_NAME ?? "Impekko",
+  short: process.env.NEXT_PUBLIC_BRAND_SHORT ?? "Impekko",
   /** Main signature (EN) and functional signature. */
   signature: "Your expenses. On autopilot.",
   functional: "Capture. Understand. Done.",
   /** In-app tagline (the app UI is French). */
-  tagline: "Photographiez. DolceBazar s’occupe du reste.",
+  tagline: "Photographiez. Impekko s’occupe du reste.",
   themeColor: "#6558F5",
-  domain: "dolcebazar.com", // target domain — availability to be confirmed before purchase
+  domain: "impekko.com", // target domain — availability to be confirmed before purchase
 };
 
 /** Brand palette (brand book v1.1). CSS tokens in globals.css mirror these values. */

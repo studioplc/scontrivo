@@ -16,6 +16,6 @@ let client: Stripe | null = null;
 export function stripe(): Stripe {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error("Le paiement en ligne n'est pas configuré sur ce serveur");
-  if (!client) client = new Stripe(key, { maxNetworkRetries: 2, appInfo: { name: "DolceBazar" } });
+  if (!client) client = new Stripe(key, { maxNetworkRetries: 2, appInfo: { name: "Impekko" } });
   return client;
 }
