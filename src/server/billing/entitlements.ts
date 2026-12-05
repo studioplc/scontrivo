@@ -23,7 +23,7 @@ export class PlanLimitError extends Error {
 export type Feature = "xlsxAdvancedAnalytics" | "approvalsAdvancedRoles";
 const FEATURE_LABEL: Record<Feature, { label: string; minPlan: string }> = {
   xlsxAdvancedAnalytics: { label: "L’export XLSX", minPlan: "Pro" },
-  approvalsAdvancedRoles: { label: "Les rôles avancés", minPlan: "Business" },
+  approvalsAdvancedRoles: { label: "Les rôles avancés", minPlan: "Ultra" },
 };
 
 export async function getBillingState(orgId: string, now = new Date()) {

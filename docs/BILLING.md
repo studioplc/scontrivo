@@ -1,6 +1,6 @@
 # Billing — plans, quotas and Stripe
 
-Impekko sells four plans (Free, Personal, Pro, Business — internal ids `free`, `starter`, `pro`, `business`). **The single source of truth for prices, quotas
+Impekko sells three plans (Free, Pro, Ultra — internal ids `free`, `pro`, `ultra`). **The single source of truth for prices, quotas
 and features is `src/lib/plans.ts`**; never duplicate a number elsewhere. Stripe only holds the matching
 recurring Prices, referenced server-side by env (`src/server/billing/prices.ts`).
 
@@ -15,9 +15,8 @@ except by the operator's grant script.
 
    | Product | Monthly price | Yearly price | Env vars |
    |---|---|---|---|
-   | Impekko Personal | 3,99 € / month | 39,99 € / year | `STRIPE_PRICE_STARTER_MONTHLY`, `STRIPE_PRICE_STARTER_YEARLY` |
-   | Impekko Pro | 7,99 € / month | 79,99 € / year | `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` |
-   | Impekko Business | 19,99 € / month | 199,99 € / year | `STRIPE_PRICE_BUSINESS_MONTHLY`, `STRIPE_PRICE_BUSINESS_YEARLY` |
+   | Impekko Pro | 4,99 € / month | 49,99 € / year | `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` |
+   | Impekko Ultra | 9,99 € / month | 99,99 € / year | `STRIPE_PRICE_ULTRA_MONTHLY`, `STRIPE_PRICE_ULTRA_YEARLY` |
 
    Use "tax behaviour: exclusive" if you enable Stripe Tax. Copy each `price_…` id into `.env`.
 3. **API key** — Developers → API keys → secret key `sk_test_…` → `STRIPE_SECRET_KEY`. (A restricted key works too:
@@ -107,7 +106,7 @@ readable/exportable.
 |---|---|
 | XLSX export (Pro+) | `runExport` (format `xlsx`) and `/api/reports/[id]/xlsx`. CSV/JSON/PDF and the full ZIP archive stay available on every plan. |
 | Users (`maxUsers`) | invitations (members + pending invitations), invitation acceptance, member reactivation. |
-| Advanced roles (Business) | inviting / changing a member to Finance manager, Accountant, Approver or Read-only. |
+| Advanced roles (Ultra) | inviting / changing a member to Finance manager, Accountant, Approver or Read-only. |
 | Storage (`storageMb`) | `ingestDocument` (every source). Nothing is ever deleted. |
 
 Not gated: the approval workflow of expense reports (no single clean entry point without breaking basic reports),
@@ -118,10 +117,10 @@ Not gated: the approval workflow of expense reports (no single clean entry point
 ## 3. Operator: grant a plan manually
 
 ```bash
-pnpm billing:grant <orgSlug> business 12           # 12 months, provider = "manual"
+pnpm billing:grant <orgSlug> ultra 12           # 12 months, provider = "manual"
 pnpm billing:grant <orgSlug> free                  # remove a manual grant
 # VPS (docker compose, no pnpm at runtime):
-docker compose exec worker node_modules/.bin/tsx --conditions=react-server scripts/billing-grant.ts <orgSlug> business 12
+docker compose exec worker node_modules/.bin/tsx --conditions=react-server scripts/billing-grant.ts <orgSlug> ultra 12
 ```
 
 A manual grant never charges anything and expires at its end date. It refuses to overwrite a live Stripe subscription.

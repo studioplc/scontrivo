@@ -6,9 +6,8 @@ import type { BillingInterval, PlanId } from "@/lib/plans";
  * Amounts configured in Stripe must match src/lib/plans.ts (see docs/BILLING.md).
  */
 const ENV_KEYS: Record<Exclude<PlanId, "free">, Record<BillingInterval, string>> = {
-  starter: { month: "STRIPE_PRICE_STARTER_MONTHLY", year: "STRIPE_PRICE_STARTER_YEARLY" },
   pro: { month: "STRIPE_PRICE_PRO_MONTHLY", year: "STRIPE_PRICE_PRO_YEARLY" },
-  business: { month: "STRIPE_PRICE_BUSINESS_MONTHLY", year: "STRIPE_PRICE_BUSINESS_YEARLY" },
+  ultra: { month: "STRIPE_PRICE_ULTRA_MONTHLY", year: "STRIPE_PRICE_ULTRA_YEARLY" },
 };
 
 export const PRICE_ENV_KEYS = Object.values(ENV_KEYS).flatMap((x) => Object.values(x));

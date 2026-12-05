@@ -103,7 +103,7 @@ export function BillingPortal({ current, plans, configured }: { current: Current
             ))}
           </div>
         </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-3">
           {PLAN_IDS.map((id) => {
             const p = plans.find((x) => x.id === id)!;
             const isCurrent = current.planId === id && (id === "free" || current.interval === interval);
@@ -131,7 +131,7 @@ export function BillingPortal({ current, plans, configured }: { current: Current
                       <Button asChild className="w-full" size="sm"><Link href={`/checkout?plan=${id}&interval=${interval}`}>Choisir {PLAN_NAME[id]}</Link></Button>
                     )
                   ) : !stripeManaged ? null : id === "free" ? (
-                    !current.cancelAtPeriodEnd && <Button variant="secondary" className="w-full" size="sm" disabled={pending || !configured} onClick={() => setConfirmCancel(true)}>Revenir au Free</Button>
+                    !current.cancelAtPeriodEnd && <Button variant="secondary" className="w-full" size="sm" disabled={pending || !configured} onClick={() => setConfirmCancel(true)}>Revenir au forfait Gratuit</Button>
                   ) : kind === "none" ? null : (
                     <Button variant={kind === "upgrade" ? "primary" : "secondary"} className="w-full" size="sm" disabled={pending || !configured} onClick={() => choose(id)}>
                       {kind === "upgrade" ? `Passer à ${PLAN_NAME[id]}` : `Rétrograder vers ${PLAN_NAME[id]}`}
@@ -185,7 +185,7 @@ export function BillingPortal({ current, plans, configured }: { current: Current
 
       {/* Cancellation — plain, no retention flow */}
       <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
-        <DialogContent title="Résilier l’abonnement" description={current.periodEnd ? `Votre forfait reste actif jusqu’au ${fmtDate(current.periodEnd)}, puis votre organisation passera au forfait Free.` : undefined}>
+        <DialogContent title="Résilier l’abonnement" description={current.periodEnd ? `Votre forfait reste actif jusqu’au ${fmtDate(current.periodEnd)}, puis votre organisation passera au forfait Gratuit.` : undefined}>
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
             <li>Aucun nouveau prélèvement ne sera effectué.</li>
             <li>Vos dépenses et justificatifs restent consultables et exportables.</li>

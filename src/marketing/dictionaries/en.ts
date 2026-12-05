@@ -206,9 +206,8 @@ const en = {
     ctaPaid: "Choose {plan}",
     plans: {
       free: { name: "Free", tagline: "Try AI scanning on your own receipts." },
-      starter: { name: "Personal", tagline: "For personal expenses and freelancers." },
-      pro: { name: "Pro", tagline: "For growing businesses and small teams." },
-      business: { name: "Business", tagline: "For teams with approvals and roles." },
+      pro: { name: "Pro", tagline: "For freelancers and small teams." },
+      ultra: { name: "Ultra", tagline: "For teams, with approvals and advanced roles." },
     },
     bullets: {
       scans: "{n} AI scans / month",
@@ -224,7 +223,7 @@ const en = {
       support: { docs: "Documentation", email: "Email support", priority_email: "Priority email support" },
     },
     notes: [
-      "Prices in euros, excluding applicable taxes.",
+      "Prices in euros, VAT included.",
       "1 scan = AI analysis of one document of up to {pages} pages. Scans are pooled per organization and renew every month, including on yearly plans; unused scans do not roll over.",
       "No automatic overage billing: when you reach your limit, AI analysis pauses — your records and manual entry stay available.",
     ],
@@ -232,7 +231,7 @@ const en = {
   },
   table: {
     title: "Compare plans in detail",
-    caption: "Plan comparison. Prices in euros, excluding applicable taxes.",
+    caption: "Plan comparison. Prices in euros, VAT included.",
     feature: "Feature",
     groups: { price: "Price", usage: "Usage & limits", features: "Features", support: "Support" },
     rows: {
@@ -319,7 +318,7 @@ const en = {
     cookies: "Cookies",
     language: "Language",
     rights: "© {year} {brand}. All rights reserved.",
-    pricesNote: "Prices in euros, excluding applicable taxes.",
+    pricesNote: "Prices in euros, VAT included.",
   },
   featuresPage: {
     eyebrow: "Features",
@@ -345,15 +344,15 @@ const en = {
       {
         title: "Report & analyse",
         items: [
-          { icon: "report", title: "Expense reports", body: "Group expenses into reports, submit them for review and export to CSV, PDF or XLSX (XLSX on Pro and Business)." },
+          { icon: "report", title: "Expense reports", body: "Group expenses into reports, submit them for review and export to CSV, PDF or XLSX (XLSX on Pro and Ultra)." },
           { icon: "chart", title: "Analytics", body: "See spending by category, project, merchant or currency over time." },
-          { icon: "sparkles", title: "AI assistant", body: "Ask questions about your expenses in plain language (Pro and Business, with a separate monthly quota)." },
+          { icon: "sparkles", title: "AI assistant", body: "Ask questions about your expenses in plain language (Pro and Ultra, with a separate monthly quota)." },
         ],
       },
       {
         title: "Teams & security",
         items: [
-          { icon: "check", title: "Approval workflow & roles", body: "Owner, administrator, finance manager, accountant, approver, employee and read-only roles, with server-side permission checks. Advanced approvals on Business." },
+          { icon: "check", title: "Approval workflow & roles", body: "Owner, administrator, finance manager, accountant, approver, employee and read-only roles, with server-side permission checks. Advanced approvals on Ultra." },
           { icon: "lock", title: "Two-factor authentication", body: "Protect accounts with TOTP two-factor authentication and backup codes." },
           { icon: "ai", title: "Mistral AI, set up for you", body: "The platform operator configures Mistral (Mistral AI) once for everyone — no API key to manage in your organization. The operator can also turn AI off or limit it to on-demand analysis; you then enter expenses manually." },
         ],
@@ -434,7 +433,7 @@ const en = {
           { heading: "1. Who we are", body: ["Impekko is operated by [Company name], [legal form], registered at [registered address], [registration number]."] },
           { heading: "2. The service", body: ["Impekko helps you capture receipts and invoices, extract their details with AI, organize expenses and export reports. AI extraction may contain errors: you remain responsible for reviewing extracted data before relying on it."] },
           { heading: "3. Accounts", body: ["You must provide accurate information and keep your credentials secure. [Eligibility, organization accounts and invited members — to be completed.]"] },
-          { heading: "4. Plans, billing and cancellation", body: ["Plans, prices (in euros, excluding applicable taxes) and quotas are described on the pricing page. Quotas renew monthly; no overage is billed automatically.", "You can cancel from your billing settings; paid access continues until the end of the current paid period. [Refunds, withdrawal rights and taxes — to be completed according to the applicable law and customer type.]"] },
+          { heading: "4. Plans, billing and cancellation", body: ["Plans, prices (in euros, VAT included) and quotas are described on the pricing page. Quotas renew monthly; no overage is billed automatically.", "You can cancel from your billing settings; paid access continues until the end of the current paid period. [Refunds, withdrawal rights and taxes — to be completed according to the applicable law and customer type.]"] },
           { heading: "5. Your content", body: ["You keep ownership of the documents and data you upload. You grant [Company name] the rights needed to host, process and display them to provide the service."] },
           { heading: "6. Acceptable use", body: ["[To be completed.]"] },
           { heading: "7. Liability", body: ["[To be completed by a legal professional.]"] },

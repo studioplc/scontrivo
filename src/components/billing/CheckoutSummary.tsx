@@ -55,7 +55,7 @@ export function CheckoutSummary({ plan, interval, configured, canManage, cancele
           <div className="text-right">
             <div className="tabular text-2xl font-semibold tracking-tight">{price.main}</div>
             {price.sub && <div className="text-xs text-muted">{price.sub}</div>}
-            <div className="mt-1 text-xs text-subtle">USD, hors taxes applicables</div>
+            <div className="mt-1 text-xs text-subtle">En euros, TVA comprise</div>
           </div>
         </div>
 
@@ -80,14 +80,14 @@ export function CheckoutSummary({ plan, interval, configured, canManage, cancele
               <li>Alertes à 80 % et 100 % du quota. Aucun dépassement n’est facturé : au-delà, l’analyse IA se met en pause et la saisie manuelle reste disponible.</li>
               <li>Renouvellement automatique {interval === "year" ? "chaque année" : "chaque mois"}. Les quotas se renouvellent chaque mois, y compris en annuel.</li>
               <li>Résiliation en libre-service à tout moment : l’accès payant reste actif jusqu’à la fin de la période réglée, vos données restent consultables et exportables.</li>
-              <li>Taxes applicables calculées au moment du paiement, selon votre pays.</li>
+              <li>TVA comprise dans le prix affiché.</li>
             </ul>
           </section>
         </div>
 
         <div className="space-y-4 border-t border-border bg-surface-2/40 px-6 py-5">
           <div className="flex items-baseline justify-between text-sm">
-            <span className="text-muted">Total {interval === "year" ? "annuel" : "mensuel"} (hors taxes)</span>
+            <span className="text-muted">Total {interval === "year" ? "annuel" : "mensuel"} (TVA comprise)</span>
             <span className="tabular text-lg font-semibold">{amount}</span>
           </div>
           {!configured ? (
@@ -95,7 +95,7 @@ export function CheckoutSummary({ plan, interval, configured, canManage, cancele
               <Lock className="mt-0.5 size-4 shrink-0 text-muted" />
               <div>
                 <p className="font-medium">Le paiement en ligne n’est pas encore activé sur ce serveur</p>
-                <p className="mt-0.5 text-muted">Aucun paiement ne peut être effectué pour l’instant et aucun forfait payant ne sera activé. Vous pouvez continuer avec le forfait Free.</p>
+                <p className="mt-0.5 text-muted">Aucun paiement ne peut être effectué pour l’instant et aucun forfait payant ne sera activé. Vous pouvez continuer avec le forfait Gratuit.</p>
               </div>
             </div>
           ) : !canManage ? (
@@ -105,7 +105,7 @@ export function CheckoutSummary({ plan, interval, configured, canManage, cancele
               <label className="flex cursor-pointer items-start gap-3 text-sm">
                 <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--brand)]" />
                 <span>
-                  J’accepte les conditions de l’offre ci-dessus et j’autorise un paiement récurrent de <b className="tabular">{amount}</b> (hors taxes) {interval === "year" ? "par an" : "par mois"}, renouvelé automatiquement jusqu’à résiliation.
+                  J’accepte les conditions de l’offre ci-dessus et j’autorise un paiement récurrent de <b className="tabular">{amount}</b> (TVA comprise) {interval === "year" ? "par an" : "par mois"}, renouvelé automatiquement jusqu’à résiliation.
                 </span>
               </label>
               <Button size="lg" className="w-full" disabled={!accepted || pending} onClick={pay}>

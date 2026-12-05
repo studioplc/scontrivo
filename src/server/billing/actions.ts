@@ -45,7 +45,7 @@ export async function startCheckout(input: { planId: string; interval: string; a
     const ctx = await requireContext("billing:manage");
     const v = Selection.parse(input);
     if (!input.accepted) throw new Error("Veuillez accepter les conditions et le renouvellement automatique");
-    if (v.planId === "free") throw new Error("Le forfait Free ne nécessite aucun paiement");
+    if (v.planId === "free") throw new Error("Le forfait Gratuit ne nécessite aucun paiement");
     assertConfigured();
     if (await currentStripeSub(ctx)) throw new Error("Votre organisation a déjà un abonnement actif — changez de forfait depuis Paramètres → Facturation");
     const price = priceIdFor(v.planId, v.interval)!;

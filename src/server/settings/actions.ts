@@ -339,7 +339,7 @@ export async function deleteReference(kind: "project" | "costCenter" | "tag" | "
 // ───────────────────────────── Users ─────────────────────────────
 
 const ROLES = Object.keys(ROLE_LABELS) as [Role, ...Role[]];
-/** Roles beyond Owner / Administrator / Employee are part of "advanced roles" (Business plan). */
+/** Roles beyond Owner / Administrator / Employee are part of "advanced roles" (Ultra plan). */
 const ADVANCED_ROLES: Role[] = ["FINANCE_MANAGER", "ACCOUNTANT", "APPROVER", "READ_ONLY"];
 
 export async function inviteUser(input: { email: string; role: string }) {

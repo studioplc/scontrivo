@@ -3,14 +3,14 @@
  * Used by the landing page, /pricing, /checkout, Settings → Billing and the server-side entitlement checks.
  * Never hard-code a price or quota elsewhere.
  *
- * Prices are in euro cents, excluding applicable taxes.
+ * Prices are in euro cents, VAT included (Stripe tax behaviour: inclusive).
  * Payment-provider price IDs live server-side only (src/server/billing/prices.ts), never here.
  *
  * Versioning: when prices or quotas change, add a new PlanVersion entry (new `version` string) and keep the
  * previous one: existing subscriptions keep the version they subscribed to (BillingSubscription.planVersion).
  */
 
-export const PLAN_IDS = ["free", "starter", "pro", "business"] as const;
+export const PLAN_IDS = ["free", "pro", "ultra"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 export type BillingInterval = "month" | "year";
 
@@ -20,7 +20,7 @@ export type SupportLevel = "docs" | "email" | "priority_email";
 export interface PlanVersion {
   id: PlanId;
   version: string;
-  /** Euro cents, excluding taxes. */
+  /** Euro cents, VAT included. */
   price: { month: number; year: number };
   /** AI scans per monthly cycle (pooled per organization, renewed monthly even on yearly billing, no rollover). */
   scansPerMonth: number;
@@ -42,7 +42,7 @@ export interface PlanVersion {
   highlighted?: boolean;
 }
 
-export const CURRENT_PLAN_VERSION = "2026-12";
+export const CURRENT_PLAN_VERSION = "2026-12b"; // Free / Pro 4,99 € / Ultra 9,99 €
 
 export const PLANS: Record<PlanId, PlanVersion> = {
   free: {
@@ -56,36 +56,25 @@ export const PLANS: Record<PlanId, PlanVersion> = {
     features: { mobileCapture: true, manualEntry: true, multiCurrency: true, duplicateDetection: true, reports: "basic", xlsxAdvancedAnalytics: false, approvalsAdvancedRoles: false },
     support: "docs",
   },
-  starter: {
-    id: "starter",
-    version: CURRENT_PLAN_VERSION,
-    price: { month: 399, year: 3999 },
-    scansPerMonth: 100,
-    maxUsers: 3,
-    storageMb: 2048,
-    assistantPerMonth: 0,
-    features: { mobileCapture: true, manualEntry: true, multiCurrency: true, duplicateDetection: true, reports: "full", xlsxAdvancedAnalytics: false, approvalsAdvancedRoles: false },
-    support: "email",
-  },
   pro: {
     id: "pro",
     version: CURRENT_PLAN_VERSION,
-    price: { month: 799, year: 7999 },
-    scansPerMonth: 500,
-    maxUsers: 5,
+    price: { month: 499, year: 4999 },
+    scansPerMonth: 300,
+    maxUsers: 3,
     storageMb: 10240,
     assistantPerMonth: 30,
     features: { mobileCapture: true, manualEntry: true, multiCurrency: true, duplicateDetection: true, reports: "full", xlsxAdvancedAnalytics: true, approvalsAdvancedRoles: false },
     support: "email",
     highlighted: true,
   },
-  business: {
-    id: "business",
+  ultra: {
+    id: "ultra",
     version: CURRENT_PLAN_VERSION,
-    price: { month: 1999, year: 19999 },
-    scansPerMonth: 2000,
+    price: { month: 999, year: 9999 },
+    scansPerMonth: 1000,
     maxUsers: 10,
-    storageMb: 40960,
+    storageMb: 51200,
     assistantPerMonth: 100,
     features: { mobileCapture: true, manualEntry: true, multiCurrency: true, duplicateDetection: true, reports: "full", xlsxAdvancedAnalytics: true, approvalsAdvancedRoles: true },
     support: "priority_email",
@@ -108,7 +97,7 @@ export function isPaidPlan(id: PlanId) {
   return PLANS[id].price.month > 0;
 }
 
-/** Monthly equivalent of the yearly price, in cents, rounded to the nearest cent (3999 → 333, 19999 → 1667). */
+/** Monthly equivalent of the yearly price, in cents, rounded to the nearest cent (4999 → 417, 9999 → 833). */
 export function yearlyMonthlyEquivalent(id: PlanId) {
   return Math.round(PLANS[id].price.year / 12);
 }
@@ -152,7 +141,7 @@ export const CREDIT_PACKS = [
 /**
  * Competitor benchmark — digital scan volumes and list prices only, in USD (the competitor's own currency).
  * Not shown on the site since Impekko prices moved to euros (no like-for-like currency comparison).
- * Rows are the competitor tier closest to each Impekko plan; since the 2026-12 grid Impekko includes twice the scans.
+ * Rows are the competitor tier closest to each Impekko plan; Impekko includes at least as many scans for a fraction of the price.
  * Source checked on the date below; re-check the canonical page before any campaign.
  */
 export const COMPETITOR_BENCHMARK = {
@@ -160,14 +149,13 @@ export const COMPETITOR_BENCHMARK = {
   source: "https://www.shoeboxed.com/pricing",
   checkedOn: "2026-12-03",
   rows: [
-    // Matched tier by tier at equal digital-scan volume; competitor tier names are not reproduced.
-    { plan: "starter" as PlanId, monthly: 900, yearly: 9700, scans: 50, users: 3 },
+    // Matched tier by tier at comparable digital-scan volume; competitor tier names are not reproduced.
     { plan: "pro" as PlanId, monthly: 2900, yearly: 29700, scans: 250, users: 5 },
-    { plan: "business" as PlanId, monthly: 7900, yearly: 79700, scans: 1000, users: 10 },
+    { plan: "ultra" as PlanId, monthly: 7900, yearly: 79700, scans: 1000, users: 10 },
   ],
 };
 
-/** Saving of a Impekko plan vs. its benchmark row, as a percentage with one decimal (e.g. 55.7). */
+/** Saving of an Impekko plan vs. its benchmark row, as a percentage with one decimal (e.g. 55.7). */
 export function benchmarkSavingPct(row: (typeof COMPETITOR_BENCHMARK.rows)[number], interval: BillingInterval) {
   const ours = PLANS[row.plan].price[interval];
   const theirs = interval === "month" ? row.monthly : row.yearly;

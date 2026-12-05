@@ -75,7 +75,7 @@ export function usageLevel(used: number, limit: number): "ok" | "warning" | "exh
   return "ok";
 }
 
-const RANK: Record<PlanId, number> = { free: 0, starter: 1, pro: 2, business: 3 };
+const RANK: Record<PlanId, number> = { free: 0, pro: 1, ultra: 2 };
 
 /**
  * upgrade  = immediate, prorated (higher plan, or same plan monthly → yearly);

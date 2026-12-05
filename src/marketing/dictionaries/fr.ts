@@ -204,10 +204,9 @@ const fr: MarketingDictionary = {
     ctaFree: "Commencer gratuitement",
     ctaPaid: "Choisir {plan}",
     plans: {
-      free: { name: "Free", tagline: "Essayez le scan IA sur vos propres reçus." },
-      starter: { name: "Personal", tagline: "Pour vos frais personnels et les indépendants." },
-      pro: { name: "Pro", tagline: "Pour les entreprises en croissance et petites équipes." },
-      business: { name: "Business", tagline: "Pour les équipes avec approbations et rôles." },
+      free: { name: "Gratuit", tagline: "Essayez le scan IA sur vos propres reçus." },
+      pro: { name: "Pro", tagline: "Pour les indépendants et les petites équipes." },
+      ultra: { name: "Ultra", tagline: "Pour les équipes, avec approbations et rôles avancés." },
     },
     bullets: {
       scans: "{n} scans IA / mois",
@@ -223,7 +222,7 @@ const fr: MarketingDictionary = {
       support: { docs: "Documentation", email: "Support par e-mail", priority_email: "Support e-mail prioritaire" },
     },
     notes: [
-      "Prix en euros, hors taxes applicables.",
+      "Prix en euros, TVA comprise.",
       "1 scan = l’analyse IA d’un document jusqu’à {pages} pages. Les scans sont mutualisés par organisation et renouvelés chaque mois, y compris en formule annuelle ; les scans non utilisés ne sont pas reportés.",
       "Aucun dépassement facturé automatiquement : à la limite, l’analyse IA se met en pause — vos données et la saisie manuelle restent disponibles.",
     ],
@@ -231,7 +230,7 @@ const fr: MarketingDictionary = {
   },
   table: {
     title: "Comparaison détaillée des offres",
-    caption: "Comparaison des offres. Prix en euros, hors taxes applicables.",
+    caption: "Comparaison des offres. Prix en euros, TVA comprise.",
     feature: "Fonctionnalité",
     groups: { price: "Prix", usage: "Utilisation et limites", features: "Fonctionnalités", support: "Support" },
     rows: {
@@ -318,7 +317,7 @@ const fr: MarketingDictionary = {
     cookies: "Cookies",
     language: "Langue",
     rights: "© {year} {brand}. Tous droits réservés.",
-    pricesNote: "Prix en euros, hors taxes applicables.",
+    pricesNote: "Prix en euros, TVA comprise.",
   },
   featuresPage: {
     eyebrow: "Fonctionnalités",
@@ -344,15 +343,15 @@ const fr: MarketingDictionary = {
       {
         title: "Rapporter et analyser",
         items: [
-          { icon: "report", title: "Notes de frais", body: "Regroupez vos dépenses en notes de frais, soumettez-les pour validation et exportez en CSV, PDF ou XLSX (XLSX dans les offres Pro et Business)." },
+          { icon: "report", title: "Notes de frais", body: "Regroupez vos dépenses en notes de frais, soumettez-les pour validation et exportez en CSV, PDF ou XLSX (XLSX dans les offres Pro et Ultra)." },
           { icon: "chart", title: "Analyses", body: "Visualisez vos dépenses par catégorie, projet, fournisseur ou devise dans le temps." },
-          { icon: "sparkles", title: "Assistant IA", body: "Posez vos questions sur vos dépenses en langage naturel (Pro et Business, avec un quota mensuel séparé)." },
+          { icon: "sparkles", title: "Assistant IA", body: "Posez vos questions sur vos dépenses en langage naturel (Pro et Ultra, avec un quota mensuel séparé)." },
         ],
       },
       {
         title: "Équipes et sécurité",
         items: [
-          { icon: "check", title: "Workflow d’approbation et rôles", body: "Rôles propriétaire, administrateur, responsable financier, comptable, approbateur, employé et lecture seule, avec contrôle des permissions côté serveur. Approbations avancées dans l’offre Business." },
+          { icon: "check", title: "Workflow d’approbation et rôles", body: "Rôles propriétaire, administrateur, responsable financier, comptable, approbateur, employé et lecture seule, avec contrôle des permissions côté serveur. Approbations avancées dans l’offre Ultra." },
           { icon: "lock", title: "Authentification à deux facteurs", body: "Protégez les comptes avec la 2FA TOTP et des codes de secours." },
           { icon: "ai", title: "IA Mistral, configurée pour vous", body: "L’exploitant de la plateforme configure Mistral (Mistral AI) une fois pour tous : aucune clé API à gérer dans votre organisation. Il peut aussi désactiver l’IA ou la limiter à l’analyse à la demande ; vous saisissez alors vos dépenses manuellement." },
         ],
@@ -433,7 +432,7 @@ const fr: MarketingDictionary = {
           { heading: "1. Qui sommes-nous", body: ["Impekko est exploité par [Nom de la société], [forme juridique], dont le siège est situé [adresse du siège], [numéro d’immatriculation]."] },
           { heading: "2. Le service", body: ["Impekko vous aide à capturer reçus et factures, à en extraire les informations par IA, à organiser vos dépenses et à exporter des rapports. L’extraction par IA peut comporter des erreurs : vous restez responsable de la vérification des données extraites avant de vous y fier."] },
           { heading: "3. Comptes", body: ["Vous devez fournir des informations exactes et protéger vos identifiants. [Conditions d’éligibilité, comptes d’organisation et membres invités — à compléter.]"] },
-          { heading: "4. Offres, facturation et résiliation", body: ["Les offres, prix (en euros, hors taxes applicables) et quotas sont décrits sur la page Tarifs. Les quotas sont renouvelés chaque mois ; aucun dépassement n’est facturé automatiquement.", "Vous pouvez résilier depuis vos paramètres de facturation ; l’accès payant continue jusqu’à la fin de la période déjà payée. [Remboursements, droit de rétractation et taxes — à compléter selon le droit applicable et le type de clientèle.]"] },
+          { heading: "4. Offres, facturation et résiliation", body: ["Les offres, prix (en euros, TVA comprise) et quotas sont décrits sur la page Tarifs. Les quotas sont renouvelés chaque mois ; aucun dépassement n’est facturé automatiquement.", "Vous pouvez résilier depuis vos paramètres de facturation ; l’accès payant continue jusqu’à la fin de la période déjà payée. [Remboursements, droit de rétractation et taxes — à compléter selon le droit applicable et le type de clientèle.]"] },
           { heading: "5. Vos contenus", body: ["Vous restez propriétaire des documents et données que vous importez. Vous accordez à [Nom de la société] les droits nécessaires pour les héberger, les traiter et les afficher afin de fournir le service."] },
           { heading: "6. Utilisation acceptable", body: ["[À compléter.]"] },
           { heading: "7. Responsabilité", body: ["[À compléter par un professionnel du droit.]"] },

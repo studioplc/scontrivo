@@ -79,17 +79,18 @@ describe("alerts and levels", () => {
 
 describe("plan changes", () => {
   it("upgrade immediate, downgrade at renewal", () => {
-    expect(changeKind({ planId: "starter", interval: "month" }, { planId: "pro", interval: "month" })).toBe("upgrade");
-    expect(changeKind({ planId: "pro", interval: "year" }, { planId: "business", interval: "month" })).toBe("upgrade");
+    expect(changeKind({ planId: "free", interval: "month" }, { planId: "pro", interval: "month" })).toBe("upgrade");
+    expect(changeKind({ planId: "pro", interval: "year" }, { planId: "ultra", interval: "month" })).toBe("upgrade");
     expect(changeKind({ planId: "pro", interval: "month" }, { planId: "pro", interval: "year" })).toBe("upgrade");
     expect(changeKind({ planId: "pro", interval: "year" }, { planId: "pro", interval: "month" })).toBe("downgrade");
-    expect(changeKind({ planId: "business", interval: "month" }, { planId: "starter", interval: "year" })).toBe("downgrade");
+    expect(changeKind({ planId: "ultra", interval: "month" }, { planId: "pro", interval: "year" })).toBe("downgrade");
     expect(changeKind({ planId: "pro", interval: "month" }, { planId: "free", interval: "month" })).toBe("downgrade");
     expect(changeKind({ planId: "pro", interval: "month" }, { planId: "pro", interval: "month" })).toBe("none");
   });
   it("parses ?plan=&interval=", () => {
     expect(parsePlanSelection("pro", "year")).toEqual({ planId: "pro", interval: "year" });
-    expect(parsePlanSelection("starter", null)).toEqual({ planId: "starter", interval: "month" });
+    expect(parsePlanSelection("ultra", null)).toEqual({ planId: "ultra", interval: "month" });
+    expect(parsePlanSelection("business", "month")).toBeNull(); // retired plan
     expect(parsePlanSelection("gold", "year")).toBeNull();
     expect(parsePlanSelection("pro", "weekly")).toBeNull();
   });
@@ -98,8 +99,8 @@ describe("plan changes", () => {
 describe("seats, storage, scans", () => {
   it("members + pending invitations fit in maxUsers", () => {
     expect(seatsAvailable(getPlan("free"), 1, 0)).toBe(0);
-    expect(seatsAvailable(getPlan("starter"), 1, 1)).toBe(1);
-    expect(seatsAvailable(getPlan("starter"), 3, 2)).toBe(0);
+    expect(seatsAvailable(getPlan("pro"), 1, 1)).toBe(1);
+    expect(seatsAvailable(getPlan("pro"), 3, 2)).toBe(0);
   });
   it("storage quota in MB of originals", () => {
     const free = getPlan("free");

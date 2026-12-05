@@ -3,7 +3,8 @@ import { z } from "zod";
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  APP_URL: z.url().default("http://localhost:3000"),
+  APP_URL: z.url().default("http://localhost:3000"), // the web app, e.g. https://app.impekko.com
+  SITE_URL: z.url().optional(), // the marketing site, e.g. https://www.impekko.com (unset: served from APP_URL)
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().default("redis://localhost:6379"),
   BETTER_AUTH_SECRET: z.string().min(32),
@@ -34,12 +35,10 @@ const schema = z.object({
   BILLING_ENFORCED: z.enum(["true", "false"]).default("true"),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
-  STRIPE_PRICE_STARTER_MONTHLY: z.string().optional(),
-  STRIPE_PRICE_STARTER_YEARLY: z.string().optional(),
   STRIPE_PRICE_PRO_MONTHLY: z.string().optional(),
   STRIPE_PRICE_PRO_YEARLY: z.string().optional(),
-  STRIPE_PRICE_BUSINESS_MONTHLY: z.string().optional(),
-  STRIPE_PRICE_BUSINESS_YEARLY: z.string().optional(),
+  STRIPE_PRICE_ULTRA_MONTHLY: z.string().optional(),
+  STRIPE_PRICE_ULTRA_YEARLY: z.string().optional(),
   STRIPE_AUTOMATIC_TAX: z.enum(["true", "false"]).default("false"),
 });
 

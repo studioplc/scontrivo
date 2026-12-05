@@ -1,9 +1,9 @@
 /**
  * Operator tool: grant a plan to an organisation without online payment (provider = "manual").
- *   pnpm billing:grant <orgSlug> <free|starter|pro|business> [months=12] [--interval=month|year]
+ *   pnpm billing:grant <orgSlug> <free|pro|ultra> [months=12] [--interval=month|year]
  * "free" removes a manual grant (the organisation falls back to the Free plan).
  * Refuses to overwrite a live Stripe subscription (manage it in Stripe instead).
- * Docker (VPS): docker compose exec worker node_modules/.bin/tsx --conditions=react-server scripts/billing-grant.ts <orgSlug> business 12
+ * Docker (VPS): docker compose exec worker node_modules/.bin/tsx --conditions=react-server scripts/billing-grant.ts <orgSlug> ultra 12
  */
 import { db } from "@/server/db";
 import { CURRENT_PLAN_VERSION, PLAN_IDS, type PlanId } from "@/lib/plans";
@@ -13,7 +13,7 @@ async function main() {
   const intervalArg = process.argv.find((a) => a.startsWith("--interval="))?.split("=")[1];
   const [slug, plan, monthsRaw] = args;
   if (!slug || !plan || !(PLAN_IDS as readonly string[]).includes(plan)) {
-    console.error("Usage: pnpm billing:grant <orgSlug> <free|starter|pro|business> [months=12] [--interval=month|year]");
+    console.error("Usage: pnpm billing:grant <orgSlug> <free|pro|ultra> [months=12] [--interval=month|year]");
     process.exit(1);
   }
   const months = Math.max(1, Math.min(120, Number(monthsRaw ?? 12) || 12));

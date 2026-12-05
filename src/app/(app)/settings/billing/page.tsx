@@ -46,7 +46,7 @@ export default async function BillingPage() {
 
   return (
     <>
-      <PageHeader title="Facturation" description="Forfait, consommation, factures et moyen de paiement de l’organisation. Prix en USD, hors taxes applicables." />
+      <PageHeader title="Facturation" description="Forfait, consommation, factures et moyen de paiement de l’organisation. Prix en euros, TVA comprise." />
       <div className="space-y-6">
         {!u.enforced && (
           <Notice icon={Info} tone="brand" title="Limites de forfait désactivées sur ce serveur" body="BILLING_ENFORCED=false : aucune limite de quota, d’utilisateurs ou de fonctionnalité n’est appliquée (installation auto-hébergée). La consommation reste comptée à titre indicatif." />
@@ -70,7 +70,7 @@ export default async function BillingPage() {
               <p className="mt-1 text-sm text-muted">
                 {sub
                   ? sub.cancelAtPeriodEnd
-                    ? `Résilié — reste actif jusqu’au ${fmt(sub.currentPeriodEnd)}, puis passage au forfait Free.`
+                    ? `Résilié — reste actif jusqu’au ${fmt(sub.currentPeriodEnd)}, puis passage au forfait Gratuit.`
                     : `${sub.provider === "manual" ? "Valable" : "Renouvellement automatique"} jusqu’au ${fmt(sub.currentPeriodEnd)}.`
                   : "Gratuit, sans carte bancaire."}
                 {sub?.pendingPlanId && sub.pendingChangeAt && ` Passage au forfait ${PLAN_NAME[sub.pendingPlanId as PlanId] ?? sub.pendingPlanId} (${INTERVAL_LABEL[(sub.pendingInterval ?? "month") as BillingInterval]}) le ${fmt(sub.pendingChangeAt)}.`}
@@ -134,7 +134,7 @@ export default async function BillingPage() {
             </div>
           )}
         </Card>
-        <p className="text-xs text-muted">En cas de résiliation, vos dépenses et justificatifs restent consultables et exportables (Paramètres → Stockage → export complet). Les nouveaux traitements payants (analyse IA au-delà du forfait Free) sont suspendus.</p>
+        <p className="text-xs text-muted">En cas de résiliation, vos dépenses et justificatifs restent consultables et exportables (Paramètres → Stockage → export complet). Les nouveaux traitements payants (analyse IA au-delà du forfait Gratuit) sont suspendus.</p>
       </div>
     </>
   );

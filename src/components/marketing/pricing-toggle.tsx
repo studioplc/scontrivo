@@ -43,7 +43,7 @@ export function PricingToggle({ t, locale, initial = "month" }: { t: MarketingDi
         </div>
       </div>
       <p className="sr-only" aria-live="polite">{interval === "year" ? t.yearly : t.monthly}</p>
-      <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+      <div className="mx-auto mt-10 grid max-w-5xl gap-5 md:grid-cols-3">
         {PLAN_IDS.map((id) => (
           <PricingCard key={id} id={id} interval={interval} t={t} locale={locale} />
         ))}

@@ -13,8 +13,8 @@ import {
 } from "@/lib/plans";
 
 describe("plans", () => {
-  it("has the four plans in order, Free without charge", () => {
-    expect(PLAN_IDS).toEqual(["free", "starter", "pro", "business"]);
+  it("has the three plans in order, Free without charge", () => {
+    expect(PLAN_IDS).toEqual(["free", "pro", "ultra"]);
     expect(isPaidPlan("free")).toBe(false);
     expect(isPaidPlan("pro")).toBe(true);
     expect(getPlan("nope").id).toBe("free");
@@ -22,24 +22,23 @@ describe("plans", () => {
 
   it("formats euro cents per locale", () => {
     expect(formatPrice(0)).toBe("0\u00a0€");
-    expect(formatPrice(399)).toBe("3,99\u00a0€");
+    expect(formatPrice(499)).toBe("4,99\u00a0€");
     expect(formatPrice(12999, "fr")).toBe("129,99\u00a0€");
     expect(formatPrice(34999, "en")).toBe("€349.99");
   });
 
   it("computes the yearly monthly equivalents shown on the pricing page", () => {
-    expect(formatPrice(yearlyMonthlyEquivalent("starter"), "en")).toBe("€3.33");
-    expect(formatPrice(yearlyMonthlyEquivalent("pro"), "en")).toBe("€6.67");
-    expect(formatPrice(yearlyMonthlyEquivalent("business"), "en")).toBe("€16.67");
+    expect(formatPrice(yearlyMonthlyEquivalent("pro"), "en")).toBe("€4.17");
+    expect(formatPrice(yearlyMonthlyEquivalent("ultra"), "en")).toBe("€8.33");
     expect(yearlyMonthlyEquivalent("free")).toBe(0);
   });
 
   it("yearly billing saves about 16.5 %", () => {
-    for (const id of ["starter", "pro", "business"] as const) {
+    for (const id of ["pro", "ultra"] as const) {
       expect(yearlySavingPct(id)).toBeGreaterThanOrEqual(16.4);
       expect(yearlySavingPct(id)).toBeLessThanOrEqual(16.7);
     }
-    expect(yearlySavingPct("starter")).toBe(16.5);
+    expect(yearlySavingPct("pro")).toBe(16.5);
     expect(yearlySavingPct("free")).toBe(0);
   });
 
@@ -52,16 +51,16 @@ describe("plans", () => {
     expect(scansForPages(30)).toBe(10);
   });
 
-  it("matches the 2026-12 grid", () => {
+  it("matches the 2026-12b grid", () => {
     const grid = PLAN_IDS.map((id) => [PLANS[id].price.month, PLANS[id].price.year, PLANS[id].scansPerMonth]);
-    expect(grid).toEqual([[0, 0, 20], [399, 3999, 100], [799, 7999, 500], [1999, 19999, 2000]]);
+    expect(grid).toEqual([[0, 0, 20], [499, 4999, 300], [999, 9999, 1000]]);
   });
 
-  it("every paid plan includes at least twice the benchmark scans for a lower list price", () => {
+  it("every paid plan includes at least the benchmark scans for a much lower list price", () => {
     for (const row of COMPETITOR_BENCHMARK.rows) {
-      expect(PLANS[row.plan].scansPerMonth).toBeGreaterThanOrEqual(row.scans * 2);
-      expect(benchmarkSavingPct(row, "month")).toBeGreaterThan(55);
-      expect(benchmarkSavingPct(row, "year")).toBeGreaterThan(55);
+      expect(PLANS[row.plan].scansPerMonth).toBeGreaterThanOrEqual(row.scans);
+      expect(benchmarkSavingPct(row, "month")).toBeGreaterThan(80);
+      expect(benchmarkSavingPct(row, "year")).toBeGreaterThan(80);
     }
   });
 });

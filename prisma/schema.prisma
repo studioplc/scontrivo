@@ -1243,7 +1243,7 @@ model BillingSubscription {
   organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   provider               String       // stripe | manual
   providerSubscriptionId String?      @unique
-  planId                 String       // free | starter | pro | business
+  planId                 String       // free | pro | ultra
   planVersion            String
   interval               String       // month | year
   status                 String       // active | trialing | past_due | canceled | incomplete | incomplete_expired | unpaid | paused
