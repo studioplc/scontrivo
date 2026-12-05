@@ -2,6 +2,7 @@ import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { Hero } from "@/components/marketing/hero";
 import { DemoSection } from "@/components/marketing/demo-section";
 import { HowItWorks } from "@/components/marketing/how-it-works";
+import { InboundSection } from "@/components/marketing/inbound-section";
 import { FeatureBento } from "@/components/marketing/feature-bento";
 import { CurrencyShowcase } from "@/components/marketing/currency-showcase";
 import { AiProviders } from "@/components/marketing/ai-providers";
@@ -29,6 +30,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       <Hero t={t} locale={locale} />
       <DemoSection t={t} locale={locale} />
       <HowItWorks t={t.how} demoHref="#demo" />
+      <InboundSection t={t.inbound} demoBadge={t.common.demoBadge} />
       <FeatureBento t={t} locale={locale} featuresHref={h("/features")} />
       <CurrencyShowcase t={t.currency} common={t.common} locale={locale} />
       <AiProviders t={t} />

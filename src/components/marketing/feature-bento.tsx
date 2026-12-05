@@ -26,8 +26,8 @@ export function FeatureBento({ t, locale, featuresHref, showMoreLink = true }: {
           <Card title={c.global.title} body={c.global.body}>
             <CurrencyMock m={m} />
           </Card>
-          <Card title={c.aiChoice.title} body={c.aiChoice.body}>
-            <AiChoiceMock m={m} />
+          <Card title={c.learning.title} body={c.learning.body}>
+            <LearningMock m={m} />
           </Card>
           <Card className="sm:col-span-2" title={c.reports.title} body={c.reports.body}>
             <ReportMock m={m} locale={locale} />
@@ -151,23 +151,22 @@ function CurrencyMock({ m }: { m: Mock }) {
   );
 }
 
-function AiChoiceMock({ m }: { m: Mock }) {
+function LearningMock({ m }: { m: Mock }) {
   return (
     <div className={cn(panel, "w-full max-w-[290px] p-3")}>
-      <p className="px-1 pb-2 text-[11.5px] font-semibold text-muted">{m.aiProvider}</p>
-      <div className="flex items-center gap-2.5 rounded-xl bg-brand-soft px-3 py-2 text-[12px] ring-1 ring-brand/40">
-        <span className="size-2 shrink-0 rounded-full bg-success" />
-        <span className="min-w-0 flex-1 truncate font-semibold text-fg">Mistral Large <span className="font-normal text-muted">· Mistral AI</span></span>
-        <span className="shrink-0 text-[11px] font-semibold text-brand">{m.selected}</span>
-      </div>
-      <p className="mt-1.5 flex items-center gap-2 rounded-xl px-3 py-2 text-[12px] text-fg ring-1 ring-border">
-        <FileText className="size-3.5 shrink-0 text-muted" />
-        <span className="min-w-0 flex-1 truncate">{m.aiOcr}</span>
-        <Check className="size-3.5 shrink-0 text-success" />
-      </p>
+      <p className="px-1 pb-2 text-[11.5px] font-semibold text-muted">{m.learnTitle}</p>
+      <ul className="space-y-1.5">
+        {m.learnRules.map((r) => (
+          <li key={r.from} className="flex items-center gap-2 rounded-xl px-3 py-2 text-[12px] ring-1 ring-border">
+            <span className="min-w-0 flex-1 truncate font-medium text-fg">{r.from}</span>
+            <ArrowRight className="size-3 shrink-0 text-muted" />
+            <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-fg">{r.to}</span>
+          </li>
+        ))}
+      </ul>
       <p className="mt-2 flex items-center gap-1.5 px-1 text-[11px] text-muted">
-        <ShieldCheck className="size-3 shrink-0" />
-        <span className="truncate">{m.aiConfiguredBy}</span>
+        <Check className="size-3 shrink-0 text-success" />
+        <span className="truncate">{m.learnNote}</span>
       </p>
     </div>
   );
