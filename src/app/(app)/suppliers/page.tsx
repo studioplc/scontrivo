@@ -9,6 +9,8 @@ import { PageHeader, EmptyState } from "@/components/ui/misc";
 import { Card } from "@/components/ui/card";
 import { SuppliersTabs } from "./tabs-nav";
 import { SuppliersTable, type SupplierListRow } from "./suppliers-table";
+import { Suspense } from "react";
+import { PeriodPicker } from "@/components/shell/period-picker";
 
 export const metadata = { title: "Fournisseurs" };
 const PAGE = 50;
@@ -39,7 +41,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Fournisseurs" description="Créés automatiquement à partir de vos justificatifs. Fusionnez les variantes et définissez des catégories par défaut." />
+      <PageHeader title="Fournisseurs" description="Créés automatiquement à partir de vos justificatifs. Fusionnez les variantes et définissez des catégories par défaut." actions={<Suspense><PeriodPicker defaultPeriod="all" /></Suspense>} />
       <SuppliersTabs active="suppliers" />
       {list.length === 0 && !q ? (
         <Card><EmptyState icon={Store} title="Aucun fournisseur pour l’instant" description="Les fournisseurs apparaissent automatiquement à mesure que les justificatifs sont analysés." action={<Link className="text-sm font-medium text-brand" href="/capture">Numériser un justificatif</Link>} /></Card>

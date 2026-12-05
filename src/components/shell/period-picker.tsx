@@ -11,7 +11,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const day = (s: string | null) => (s && ISO.test(s) ? new Date(`${s}T00:00:00Z`) : null);
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Top-bar period selector: presets, or a custom start / end date (?from=&to=, both inclusive). */
+/** Period selector shown in page headers: presets, or "Période au choix" — a start / end date (?from=&to=, both inclusive). */
 export function PeriodPicker({ defaultPeriod }: { defaultPeriod: string }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -19,7 +19,7 @@ export function PeriodPicker({ defaultPeriod }: { defaultPeriod: string }) {
   const urlFrom = params.get("from"), urlTo = params.get("to");
   const custom = !!(day(urlFrom) || day(urlTo));
   const period = params.get("period") ?? defaultPeriod;
-  const label = custom ? customRangeLabel(day(urlFrom), day(urlTo)) : PERIODS.find((p) => p.id === period)?.label ?? "Ce mois-ci";
+  const label = custom ? customRangeLabel(day(urlFrom), day(urlTo)) : periodRange(period).label;
 
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState("");
@@ -51,14 +51,14 @@ export function PeriodPicker({ defaultPeriod }: { defaultPeriod: string }) {
   return (
     <Dropdown open={open} onOpenChange={onOpenChange}>
       <DropdownTrigger asChild>
-        <Button variant="secondary" size="sm" className="hidden md:inline-flex"><CalendarDays /><span className="max-w-56 truncate">{label}</span><ChevronDown className="text-muted" /></Button>
+        <Button variant="secondary" size="sm"><CalendarDays /><span className="max-w-56 truncate">{label}</span><ChevronDown className="text-muted" /></Button>
       </DropdownTrigger>
       <DropdownContent className="w-72">
         {PERIODS.map((p) => (
           <DropdownItem key={p.id} onSelect={() => go({ period: p.id, from: null, to: null })}>{!custom && p.id === period ? <Check /> : <span className="size-4" />}{p.label}</DropdownItem>
         ))}
         <DropdownSeparator />
-        <DropdownLabel className="flex items-center gap-1.5">{custom && <Check className="size-3.5" />}Dates personnalisées</DropdownLabel>
+        <DropdownLabel className="flex items-center gap-1.5">{custom && <Check className="size-3.5" />}Période au choix</DropdownLabel>
         {/* keys typed in the date fields must not reach the menu's type-ahead / arrow navigation */}
         <form onSubmit={apply} onKeyDown={(e) => e.key !== "Escape" && e.stopPropagation()} className="space-y-2 px-2.5 pb-2">
           <div className="grid grid-cols-2 gap-2">

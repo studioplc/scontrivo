@@ -345,7 +345,6 @@ const it: MarketingDictionary = {
         items: [
           { icon: "report", title: "Note spese", body: "Raggruppa le spese in note spese, inviale per la revisione ed esportale in CSV, PDF o XLSX (XLSX con Pro e Ultra)." },
           { icon: "chart", title: "Analisi", body: "Visualizza le spese per categoria, progetto, esercente o valuta nel tempo." },
-          { icon: "sparkles", title: "Assistente IA", body: "Fai domande sulle tue spese in linguaggio naturale (Pro e Ultra, con una quota mensile separata)." },
         ],
       },
       {

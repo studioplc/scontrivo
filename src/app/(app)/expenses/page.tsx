@@ -6,6 +6,8 @@ import { ExpensesView, type ExpenseRow } from "@/components/expenses/expenses-vi
 import { periodRange, resolveRange } from "@/components/shell/period";
 import { parseSearchQuery } from "@/server/search/parse";
 import { searchWhere } from "@/server/search/query";
+import { Suspense } from "react";
+import { PeriodPicker } from "@/components/shell/period-picker";
 
 export const metadata = { title: "Toutes les dépenses" };
 const PAGE_SIZE = 50;
@@ -18,7 +20,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const page = Math.max(1, Number(one("page") ?? 1) || 1);
   // default period: last 12 months unless filtering explicitly
   const effective = { ...sp };
-  if (!one("period") && !one("from") && !one("to") && !one("q")) effective.period = "last-12m";
+  if (!one("period") && !one("from") && !one("to") && !one("q")) effective.period = "all";
 
   const q = one("q");
   const parsed = q ? parseSearchQuery(q) : null;
@@ -65,10 +67,10 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     doc: e.documents[0] ? { id: e.documents[0].id, thumb: !!e.documents[0].thumbnailKey, mime: e.documents[0].mimeType } : null, docCount: e._count.documents,
   }));
 
-  const periodLabel = one("from") || one("to") ? resolveRange({ from: one("from"), to: one("to") }, "last-12m").label : periodRange(one("period") ?? effective.period as string).label;
+  const periodLabel = one("from") || one("to") ? resolveRange({ from: one("from"), to: one("to") }, "all").label : periodRange(one("period") ?? effective.period as string).label;
   return (
     <>
-      <PageHeader title="Toutes les dépenses" description={<span className="tabular">{total.toLocaleString("fr-FR")} dépense{total > 1 ? "s" : ""} · {periodLabel}</span>} />
+      <PageHeader title="Toutes les dépenses" description={<span className="tabular">{total.toLocaleString("fr-FR")} dépense{total > 1 ? "s" : ""} · {periodLabel}</span>} actions={<Suspense><PeriodPicker defaultPeriod="all" /></Suspense>} />
       <ExpensesView
         rows={data} total={total} page={page} pageSize={pageSize} view={view} sum={agg._sum.baseAmount?.toString() ?? "0"} baseCurrency={ctx.org.baseCurrency}
         categories={categories} projects={projects} paymentMethods={paymentMethods} members={members.map((m) => m.user)} merchants={merchants} currencies={currencies.map((c) => c.currency).sort()}

@@ -40,7 +40,6 @@ export function ComparisonTable({ t, pricing, common, locale }: { t: MarketingDi
         { label: r.duplicateDetection, cell: (p) => p.features.duplicateDetection },
         { label: r.reports, cell: (p) => (p.features.reports === "full" ? true : t.values.basic) },
         { label: r.xlsx, cell: (p) => p.features.xlsxAdvancedAnalytics },
-        { label: r.assistant, cell: (p) => (p.assistantPerMonth > 0 ? fmt(t.values.requests, { n: n(p.assistantPerMonth) }) : false) },
         { label: r.approvals, cell: (p) => p.features.approvalsAdvancedRoles },
       ],
     },

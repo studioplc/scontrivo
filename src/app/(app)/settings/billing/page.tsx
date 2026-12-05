@@ -95,7 +95,6 @@ export default async function BillingPage() {
               limit={u.scans.limit}
               hint={u.scans.used >= u.scans.limit ? "Quota atteint : nouvelles analyses en pause, saisie manuelle disponible." : `${scansLeft.toLocaleString("fr-FR")} restant${scansLeft > 1 ? "s" : ""} · 1 scan = 1 à 3 pages`}
             />
-            <UsageMeter label="Assistant IA (requêtes)" used={u.assistant.used} limit={u.assistant.limit} hint={u.assistant.limit === 0 ? "Disponible à partir du forfait Pro." : undefined} />
             <UsageMeter label="Utilisateurs" used={u.seats.members} limit={u.seats.limit} hint={u.seats.invites ? `+ ${u.seats.invites} invitation${u.seats.invites > 1 ? "s" : ""} en attente` : undefined} />
             <UsageMeter label="Stockage des originaux" used={u.storage.usedBytes} limit={u.storage.limitBytes} format={(n) => formatBytes(n)} hint="Rien n’est jamais supprimé automatiquement." />
           </div>

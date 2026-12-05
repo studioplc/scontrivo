@@ -346,7 +346,6 @@ const en = {
         items: [
           { icon: "report", title: "Expense reports", body: "Group expenses into reports, submit them for review and export to CSV, PDF or XLSX (XLSX on Pro and Ultra)." },
           { icon: "chart", title: "Analytics", body: "See spending by category, project, merchant or currency over time." },
-          { icon: "sparkles", title: "AI assistant", body: "Ask questions about your expenses in plain language (Pro and Ultra, with a separate monthly quota)." },
         ],
       },
       {

@@ -3,7 +3,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 import { NativeSelect } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { PERIODS } from "@/components/shell/period";
+import { PeriodPicker } from "@/components/shell/period-picker";
 
 export type FilterOptions = {
   categories: { id: string; name: string; parentId: string | null }[];
@@ -39,9 +39,7 @@ export function FiltersBar({ options, showUsers }: { options: FilterOptions; sho
   const parents = options.categories.filter((c) => !c.parentId);
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">
-      {sp.get("from") || sp.get("to")
-        ? <NativeSelect aria-label="Période" value="custom" onChange={(e) => set("period", e.target.value)} className="h-8 w-auto min-w-0 max-w-44 text-[13px]"><option value="custom">Dates personnalisées</option>{PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</NativeSelect>
-        : sel("period", "Période", PERIODS.map((p) => [p.id, p.label]))}
+      <PeriodPicker defaultPeriod="ytd" />
       {sel("category", "Toutes les catégories", parents.flatMap((p) => [[p.id, p.name] as [string, string], ...options.categories.filter((c) => c.parentId === p.id).map((c) => [c.id, `  ↳ ${c.name}`] as [string, string])]))}
       {sel("supplier", "Tous les fournisseurs", options.suppliers.map((s) => [s.id, s.name]))}
       {options.projects.length > 0 && sel("project", "Tous les projets", options.projects.map((p) => [p.id, p.name]))}

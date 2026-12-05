@@ -1,21 +1,26 @@
+/** Presets offered in the period menus (plus "Période au choix": custom ?from=&to=). */
 export const PERIODS = [
   { id: "this-month", label: "Ce mois-ci" },
-  { id: "last-month", label: "Mois dernier" },
-  { id: "last-30", label: "30 derniers jours" },
   { id: "this-quarter", label: "Ce trimestre" },
-  { id: "ytd", label: "Depuis le 1er janvier" },
-  { id: "last-12m", label: "12 derniers mois" },
-  { id: "last-year", label: "Année dernière" },
+  { id: "ytd", label: "Cette année" },
   { id: "all", label: "Depuis le début" },
 ] as const;
-export type PeriodId = (typeof PERIODS)[number]["id"];
+/** Older presets: no longer offered, still understood in links and bookmarks. */
+const LEGACY_PERIODS = [
+  { id: "last-month", label: "Mois dernier" },
+  { id: "last-30", label: "30 derniers jours" },
+  { id: "last-12m", label: "12 derniers mois" },
+  { id: "last-year", label: "Année dernière" },
+] as const;
+const ALL_PERIODS = [...PERIODS, ...LEGACY_PERIODS];
+export type PeriodId = (typeof ALL_PERIODS)[number]["id"];
 
 /** Returns [from, to) in UTC dates. */
 export function periodRange(id: string | undefined | null, now = new Date()): { from: Date; to: Date; label: string; id: PeriodId } {
   const y = now.getUTCFullYear(), m = now.getUTCMonth();
   const d = (yy: number, mm: number, dd = 1) => new Date(Date.UTC(yy, mm, dd));
   const tomorrow = d(y, m, now.getUTCDate() + 1);
-  const p = (PERIODS.find((x) => x.id === id) ?? PERIODS[0]);
+  const p = ALL_PERIODS.find((x) => x.id === id) ?? PERIODS[0];
   switch (p.id) {
     case "last-month": return { from: d(y, m - 1), to: d(y, m), label: p.label, id: p.id };
     case "last-30": return { from: d(y, m, now.getUTCDate() - 29), to: tomorrow, label: p.label, id: p.id };
@@ -50,7 +55,7 @@ export function customRangeLabel(from: Date | null, to: Date | null) {
   if (from && to) return from.getTime() === to.getTime() ? fmtDay(from, true) : `${fmtDay(from, from.getUTCFullYear() !== to.getUTCFullYear())} – ${fmtDay(to, true)}`;
   if (from) return `Depuis le ${fmtDay(from, true)}`;
   if (to) return `Jusqu’au ${fmtDay(to, true)}`;
-  return "Période personnalisée";
+  return "Période au choix";
 }
 
 /**

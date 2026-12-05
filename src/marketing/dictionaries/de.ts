@@ -345,7 +345,6 @@ const de: MarketingDictionary = {
         items: [
           { icon: "report", title: "Spesenberichte", body: "Fasse Ausgaben zu Berichten zusammen, reiche sie zur Prüfung ein und exportiere sie als CSV, PDF oder XLSX (XLSX bei Pro und Ultra)." },
           { icon: "chart", title: "Auswertungen", body: "Sieh deine Ausgaben nach Kategorie, Projekt, Händler oder Währung im Zeitverlauf." },
-          { icon: "sparkles", title: "KI-Assistent", body: "Stell Fragen zu deinen Ausgaben in Alltagssprache (Pro und Ultra, mit eigenem monatlichem Kontingent)." },
         ],
       },
       {

@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 const PUBLIC_PAGES = ["/", "/pricing", "/features", "/security", "/llms.txt", "/llms-full.txt", "/opengraph-image"];
 const PRIVATE = [
-  "/dashboard", "/expenses", "/inbox", "/receipts", "/reports", "/analytics", "/assistant", "/capture",
+  "/dashboard", "/expenses", "/inbox", "/receipts", "/reports", "/analytics", "/capture",
   "/suppliers", "/settings", "/admin", "/onboarding", "/invite", "/checkout", "/api", "/login", "/signup", "/offline",
 ];
 

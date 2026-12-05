@@ -7,7 +7,6 @@ import sharp from "sharp";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { MistralExtractionProvider } from "../src/server/ai/mistral";
 import { estimateCostUsd } from "../src/server/ai/pricing";
-import { runMistralLoop } from "../src/server/assistant/mistral-loop";
 
 const lines = ["NOODLE LAB (FICTIONAL TEST)", "12 Example Street, Central, Hong Kong", "Tel +852 2000 0000", "Date: 20/11/2026  13:05", "2 x Beef noodles      HK$ 196.00", "1 x Wonton soup       HK$  88.00", "2 x Milk tea          HK$  76.00", "1 x Dumplings         HK$  90.00", "Subtotal              HK$ 450.00", "10% Service charge    HK$  45.00", "TOTAL                 HK$ 495.00", "VISA **** 4242"];
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="${80 + lines.length * 44}"><rect width="100%" height="100%" fill="white"/>${lines.map((l, i) => `<text x="30" y="${60 + i * 44}" font-family="Courier New, monospace" font-size="26" fill="black">${l}</text>`).join("")}</svg>`;
@@ -35,20 +34,6 @@ async function main() {
   console.log(`PDF   mistral-large-latest: ${Date.now() - t} ms | ${x.merchant.name} | ${x.transaction.date} | ${x.transaction.currency} ${x.transaction.total} | pages OCR ${r.usage.ocrPages} | $${estimateCostUsd("mistral-large-latest", r.usage).toFixed(5)}`);
   console.log("Test de connexion :", JSON.stringify(await p.testConnection(apiKey, "mistral-large-latest")));
 
-  // Assistant tool loop with a fake tool (no database): the model must call it and quote its figure.
-  const called: unknown[] = [];
-  const loop = await runMistralLoop({
-    apiKey,
-    model: "mistral-large-latest",
-    system: "You answer questions about expenses. Every figure must come from a tool result. Answer in French.",
-    history: [{ role: "user", content: "Combien ai-je dépensé en restaurants en novembre 2026 ?" }],
-    tools: [{ name: "sum_expenses", description: "Total of expenses matching filters, in HKD.", parameters: { type: "object", properties: { category: { type: "string" }, from: { type: "string", description: "YYYY-MM-DD" }, to: { type: "string", description: "YYYY-MM-DD" } }, required: ["from", "to"] } }],
-    runTool: async (name, input) => {
-      called.push({ name, input });
-      return { content: JSON.stringify({ base_currency: "HKD", total: "1234.50", count: 7 }), isError: false };
-    },
-  });
-  console.log("Assistant : outils appelés", JSON.stringify(called), "| réponse :", loop.text.replace(/\s+/g, " ").slice(0, 200));
 }
 
 main().catch((e) => {

@@ -28,7 +28,7 @@ const TRAVEL = ["Travel", "Accommodation", "Flights", "Ground Transportation", "
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await requirePageContext();
   const sp = await searchParams;
-  const range = resolveRange(sp, "last-12m");
+  const range = resolveRange(sp, "ytd");
   const f = parseFilters(sp);
   const cur = ctx.org.baseCurrency;
   const yoyRange = { from: new Date(Date.UTC(range.from.getUTCFullYear() - 1, range.from.getUTCMonth(), range.from.getUTCDate())), to: new Date(Date.UTC(range.to.getUTCFullYear() - 1, range.to.getUTCMonth(), range.to.getUTCDate())) };

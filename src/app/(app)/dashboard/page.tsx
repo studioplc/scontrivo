@@ -12,6 +12,8 @@ import { InsightsList } from "@/components/analytics/insights-list";
 import { formatMoney } from "@/lib/money";
 import { cn, formatDate } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
+import { Suspense } from "react";
+import { PeriodPicker } from "@/components/shell/period-picker";
 
 export const metadata = { title: "Tableau de bord" };
 
@@ -62,7 +64,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <h1 className="text-2xl font-semibold tracking-tight">{hello(greeting())}</h1>
           <p className="text-sm text-muted">{range.label} · montants en {cur}</p>
         </div>
-        <div className="flex gap-2"><Button variant="secondary" asChild><Link href="/inbox?upload=1">Importer</Link></Button><Button asChild><Link href="/capture"><Camera />Capturer</Link></Button></div>
+        <div className="flex flex-wrap gap-2"><Suspense><PeriodPicker defaultPeriod="this-month" /></Suspense><Button variant="secondary" asChild><Link href="/inbox?upload=1">Importer</Link></Button><Button asChild><Link href="/capture"><Camera />Capturer</Link></Button></div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -111,7 +113,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <div className="mb-1 flex items-center gap-2"><Sparkles className="size-4 text-brand" /><h2 className="text-sm font-semibold">Suggestions</h2></div>
           <p className="mb-3 text-[11px] text-muted">Suggestions automatiques issues de vos données — vérifiez-les avant d’agir.</p>
           {insights.length ? <InsightsList insights={insights} /> : <p className="text-sm text-muted">Rien d’inhabituel détecté.</p>}
-          <Link href="/assistant" className="mt-4 inline-flex text-xs font-medium text-brand">Interroger l’assistant →</Link>
         </Card>
       </div>
     </div>

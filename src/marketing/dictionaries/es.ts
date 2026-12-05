@@ -345,7 +345,6 @@ const es: MarketingDictionary = {
         items: [
           { icon: "report", title: "Informes de gastos", body: "Agrupa gastos en informes, envíalos a revisión y expórtalos a CSV, PDF o XLSX (XLSX en Pro y Ultra)." },
           { icon: "chart", title: "Análisis", body: "Consulta el gasto por categoría, proyecto, comercio o moneda a lo largo del tiempo." },
-          { icon: "sparkles", title: "Asistente de IA", body: "Haz preguntas sobre tus gastos en lenguaje natural (Pro y Ultra, con una cuota mensual aparte)." },
         ],
       },
       {

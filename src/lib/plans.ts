@@ -27,7 +27,7 @@ export interface PlanVersion {
   maxUsers: number;
   /** Original-document storage quota in MB. */
   storageMb: number;
-  /** AI assistant requests per month (separate from scans). 0 = not included. */
+  /** AI assistant requests per month. The assistant was removed from the app (2026-12): 0 on every plan. */
   assistantPerMonth: number;
   features: {
     mobileCapture: boolean;
@@ -63,7 +63,7 @@ export const PLANS: Record<PlanId, PlanVersion> = {
     scansPerMonth: 300,
     maxUsers: 3,
     storageMb: 10240,
-    assistantPerMonth: 30,
+    assistantPerMonth: 0,
     features: { mobileCapture: true, manualEntry: true, multiCurrency: true, duplicateDetection: true, reports: "full", xlsxAdvancedAnalytics: true, approvalsAdvancedRoles: false },
     support: "email",
     highlighted: true,
@@ -75,7 +75,7 @@ export const PLANS: Record<PlanId, PlanVersion> = {
     scansPerMonth: 1000,
     maxUsers: 10,
     storageMb: 51200,
-    assistantPerMonth: 100,
+    assistantPerMonth: 0,
     features: { mobileCapture: true, manualEntry: true, multiCurrency: true, duplicateDetection: true, reports: "full", xlsxAdvancedAnalytics: true, approvalsAdvancedRoles: true },
     support: "priority_email",
   },

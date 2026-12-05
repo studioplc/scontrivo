@@ -345,7 +345,6 @@ const fr: MarketingDictionary = {
         items: [
           { icon: "report", title: "Notes de frais", body: "Regroupez vos dépenses en notes de frais, soumettez-les pour validation et exportez en CSV, PDF ou XLSX (XLSX dans les offres Pro et Ultra)." },
           { icon: "chart", title: "Analyses", body: "Visualisez vos dépenses par catégorie, projet, fournisseur ou devise dans le temps." },
-          { icon: "sparkles", title: "Assistant IA", body: "Posez vos questions sur vos dépenses en langage naturel (Pro et Ultra, avec un quota mensuel séparé)." },
         ],
       },
       {

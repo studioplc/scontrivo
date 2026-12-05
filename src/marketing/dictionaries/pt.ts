@@ -345,7 +345,6 @@ const pt: MarketingDictionary = {
         items: [
           { icon: "report", title: "Relatórios de despesas", body: "Agrupe despesas em relatórios, envie-os para revisão e exporte em CSV, PDF ou XLSX (XLSX nos planos Pro e Ultra)." },
           { icon: "chart", title: "Análises", body: "Veja os gastos por categoria, projeto, estabelecimento ou moeda ao longo do tempo." },
-          { icon: "sparkles", title: "Assistente de IA", body: "Faça perguntas sobre suas despesas em linguagem natural (Pro e Ultra, com cota mensal separada)." },
         ],
       },
       {

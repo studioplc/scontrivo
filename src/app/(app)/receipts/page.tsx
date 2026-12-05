@@ -8,6 +8,8 @@ import { AnalysisBadge } from "@/components/ui/status";
 import { Button } from "@/components/ui/button";
 import { resolveRange } from "@/components/shell/period";
 import { formatDate, cn } from "@/lib/utils";
+import { Suspense } from "react";
+import { PeriodPicker } from "@/components/shell/period-picker";
 
 export const metadata = { title: "Justificatifs" };
 const PAGE = 60;
@@ -18,7 +20,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
   const ctx = await requirePageContext();
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
-  const range = resolveRange(sp, "last-12m");
+  const range = resolveRange(sp, "all");
   const where: Prisma.DocumentWhereInput = {
     organizationId: ctx.orgId,
     ...(ctx.can("expense:read:all") ? {} : { uploadedById: ctx.userId }),
@@ -38,7 +40,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader title="Justificatifs" description={`${total.toLocaleString("fr-FR")} document${total > 1 ? "s" : ""} · ${range.label}`} actions={<Button asChild><Link href="/inbox?upload=1">Importer</Link></Button>} />
+      <PageHeader title="Justificatifs" description={`${total.toLocaleString("fr-FR")} document${total > 1 ? "s" : ""} · ${range.label}`} actions={<><Suspense><PeriodPicker defaultPeriod="all" /></Suspense><Button asChild><Link href="/inbox?upload=1">Importer</Link></Button></>} />
       <div className="mb-5 flex flex-wrap gap-2">
         {chip("Toutes les sources", !sp.source, qs({ source: undefined, page: undefined }))}
         {SOURCES.map((s) => chip(SOURCE_LABEL[s], sp.source === s, qs({ source: s, page: undefined })))}

@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   return (
     <div className="flex min-h-dvh">
-      <Sidebar superAdmin={isSuperAdminEmail(ctx.user.email)} inboxCount={inboxCount} orgName={ctx.org.name} usage={usage && usage.enforced ? { ...usage, href: ctx.can("billing:manage") ? "/settings/billing" : null } : null} />
+      <Sidebar user={ctx.user} orgs={memberships.map((m) => m.organization)} activeOrgId={ctx.orgId} superAdmin={isSuperAdminEmail(ctx.user.email)} inboxCount={inboxCount} orgName={ctx.org.name} usage={usage && usage.enforced ? { ...usage, href: ctx.can("billing:manage") ? "/settings/billing" : null } : null} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Suspense fallback={<div className="h-16 border-b border-border" />}>
           <Topbar superAdmin={isSuperAdminEmail(ctx.user.email)} user={ctx.user} orgs={memberships.map((m) => m.organization)} activeOrgId={ctx.orgId} />

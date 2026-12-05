@@ -3,7 +3,7 @@ import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import * as D from "@radix-ui/react-dialog";
-import { Camera, FileText, Receipt, Search, Sparkles, Store, Upload } from "lucide-react";
+import { Camera, FileText, Receipt, Search, Settings, Store, Upload } from "lucide-react";
 import { NAV } from "./nav";
 import { formatMoney } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
@@ -70,7 +70,6 @@ export function CommandPalette() {
               {q.trim().length >= 2 && (
                 <Command.Group heading="Recherche">
                   <Item onSelect={() => go(`/expenses?q=${encodeURIComponent(q)}`)} icon={Search}>Voir toutes les dépenses correspondant à « {q} »</Item>
-                  <Item onSelect={() => go(`/assistant?q=${encodeURIComponent(q)}`)} icon={Sparkles}>Demander à l’assistant IA : « {q} »</Item>
                 </Command.Group>
               )}
               <Command.Group heading="Actions">
@@ -80,6 +79,7 @@ export function CommandPalette() {
               </Command.Group>
               <Command.Group heading="Aller à">
                 {NAV.map((n) => <Item key={n.href} onSelect={() => go(n.href)} icon={n.icon}>{n.label}</Item>)}
+                <Item onSelect={() => go("/settings")} icon={Settings}>Paramètres</Item>
               </Command.Group>
             </Command.List>
           </Command>

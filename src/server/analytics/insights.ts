@@ -119,7 +119,7 @@ export async function getInsights(ctx: Ctx, limit = 8): Promise<Insight[]> {
     FROM "Expense" e WHERE ${scopeSql(ctx, {}, { from: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 6, 1)), to: mStart })}`;
   const a = Number(s(tr.a)), b = Number(s(tr.b));
   if (b > 0 && Math.abs(a - b) / b > 0.15)
-    out.push({ id: "trend", kind: "trend", severity: "info", title: `Dépenses en ${a > b ? "hausse" : "baisse"} de ${pct(Math.round((Math.abs(a - b) / b) * 100))} sur 3 mois`, detail: `${fmt(a)} sur les 3 derniers mois complets, contre ${fmt(b)} sur les 3 précédents.`, href: "/analytics?period=last-12m", disclaimer: DISCLAIMER });
+    out.push({ id: "trend", kind: "trend", severity: "info", title: `Dépenses en ${a > b ? "hausse" : "baisse"} de ${pct(Math.round((Math.abs(a - b) / b) * 100))} sur 3 mois`, detail: `${fmt(a)} sur les 3 derniers mois complets, contre ${fmt(b)} sur les 3 précédents.`, href: "/analytics", disclaimer: DISCLAIMER });
 
   return out.slice(0, limit);
 }

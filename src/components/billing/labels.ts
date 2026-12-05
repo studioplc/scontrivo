@@ -33,7 +33,6 @@ export function planFeatures(plan: PlanVersion): { label: string; included: bool
     { label: "Capture mobile, images et PDF, saisie manuelle, multidevise, détection des doublons", included: true },
     { label: plan.features.reports === "full" ? "Notes de frais et export CSV/PDF" : "Notes de frais et export CSV/PDF (basique)", included: true },
     { label: "Export XLSX et analyses avancées", included: plan.features.xlsxAdvancedAnalytics },
-    { label: plan.assistantPerMonth > 0 ? `Assistant IA : ${plan.assistantPerMonth} requêtes par mois` : "Assistant IA", included: plan.assistantPerMonth > 0 },
     { label: "Workflow d’approbation et rôles avancés", included: plan.features.approvalsAdvancedRoles },
   ];
 }

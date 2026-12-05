@@ -1,4 +1,4 @@
-import { LayoutDashboard, Inbox, ReceiptText, Images, FileStack, ChartNoAxesCombined, Store, Settings, ShieldCheck, Home, Camera, FileText, User, Wallet } from "lucide-react";
+import { LayoutDashboard, Inbox, ReceiptText, Images, FileStack, ChartNoAxesCombined, Store, Home, Camera, FileText, User, Wallet } from "lucide-react";
 
 export const NAV = [
   { href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
@@ -8,11 +8,8 @@ export const NAV = [
   { href: "/reports", label: "Notes de frais", icon: FileStack },
   { href: "/analytics", label: "Analyses", icon: ChartNoAxesCombined },
   { href: "/suppliers", label: "Fournisseurs", icon: Store },
-  { href: "/settings", label: "Paramètres", icon: Settings },
 ];
-
-/** Only shown to platform super administrators (SUPER_ADMIN_EMAILS). */
-export const ADMIN_NAV = { href: "/admin", label: "Administration", icon: ShieldCheck, badge: undefined };
+// Paramètres and Administration (super admins) are in the account menu at the bottom of the sidebar.
 
 export const MOBILE_NAV = [
   { href: "/dashboard", label: "Accueil", icon: Home },
