@@ -45,7 +45,7 @@ export function UserMenu({ user, orgs, activeOrgId, superAdmin, variant, collaps
               <>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium">{user.name}</span>
-                  <span className="block truncate text-[11px] text-muted">{user.email}</span>
+                  <span className="block truncate text-[11px] text-muted">{orgs.find((o) => o.id === activeOrgId)?.name ?? user.email}</span>
                 </span>
                 <ChevronsUpDown className="size-4 shrink-0 text-muted" aria-hidden />
               </>
