@@ -16,9 +16,15 @@ const API = "https://api.brevo.com/v3/webhooks";
   const headers = { "api-key": key!, "content-type": "application/json", accept: "application/json" };
   const endpoint = `${app}/api/inbound/brevo`;
 
-  const list = await fetch(`${API}?type=inbound`, { headers });
-  if (!list.ok) throw new Error(`Brevo a refusé la liste des webhooks (${list.status})`);
-  const { webhooks = [] } = (await list.json()) as { webhooks?: { id: number; url: string; domain?: string }[] };
+  // The list endpoint does not accept type=inbound everywhere: read the default list and, if allowed, the inbound one.
+  const webhooks: { id: number; url: string }[] = [];
+  for (const q of ["", "?type=inbound"]) {
+    const list = await fetch(`${API}${q}`, { headers });
+    const body = (await list.json().catch(() => ({}))) as { webhooks?: { id: number; url: string }[]; code?: string };
+    if (list.ok) webhooks.push(...(body.webhooks ?? []));
+    else if (body.code === "document_not_found") continue; // Brevo's answer for an empty list
+    else if (!q) throw new Error(`Brevo a refusé la liste des webhooks (${list.status})`);
+  }
   const existing = webhooks.filter((w) => w.url.startsWith(endpoint));
   if (existing.length) {
     console.log(`Webhook déjà en place (id ${existing.map((w) => w.id).join(", ")}) pour ${endpoint} — rien à faire.`);
