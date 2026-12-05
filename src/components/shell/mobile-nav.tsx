@@ -3,9 +3,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MOBILE_NAV } from "./nav";
 import { cn } from "@/lib/utils";
-import { UserMenu, type MenuUser } from "./user-menu";
+import { UserMenu, type MenuUsage, type MenuUser } from "./user-menu";
 
-export function MobileNav({ user, orgs, activeOrgId, superAdmin }: { user: MenuUser; orgs: { id: string; name: string }[]; activeOrgId: string; superAdmin?: boolean }) {
+export function MobileNav({ user, orgs, activeOrgId, superAdmin, usage }: { user: MenuUser; orgs: { id: string; name: string }[]; activeOrgId: string; superAdmin?: boolean; usage?: MenuUsage | null }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Navigation mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 backdrop-blur-xl pb-safe lg:hidden">
@@ -27,7 +27,7 @@ export function MobileNav({ user, orgs, activeOrgId, superAdmin }: { user: MenuU
             </Link>
           );
         })}
-        <div className="flex justify-center"><UserMenu variant="tab" user={user} orgs={orgs} activeOrgId={activeOrgId} superAdmin={superAdmin} /></div>
+        <div className="flex justify-center"><UserMenu variant="tab" user={user} orgs={orgs} activeOrgId={activeOrgId} superAdmin={superAdmin} usage={usage} /></div>
       </div>
     </nav>
   );

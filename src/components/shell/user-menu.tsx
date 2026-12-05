@@ -3,10 +3,16 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Check, ChevronsUpDown, LogOut, Monitor, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
 import { Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownSeparator, DropdownTrigger } from "@/components/ui/dropdown";
+import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
+import { UsageMeter } from "@/components/billing/UsageMeter";
+import { PLAN_NAME } from "@/components/billing/labels";
+import type { PlanId } from "@/lib/plans";
 import { cn, initials } from "@/lib/utils";
 
 export type MenuUser = { name: string; email: string; image: string | null };
+/** AI scan quota of the active organisation; `href` links to Billing for those who can manage it. */
+export type MenuUsage = { planId: PlanId; used: number; limit: number; href: string | null };
 
 function Avatar({ user, className }: { user: MenuUser; className?: string }) {
   return (
@@ -21,7 +27,7 @@ function Avatar({ user, className }: { user: MenuUser; className?: string }) {
  * variant "sidebar" = full-width row at the bottom of the desktop sidebar; "tab" = last item of the mobile bottom bar;
  * "avatar" = round button.
  */
-export function UserMenu({ user, orgs, activeOrgId, superAdmin, variant, collapsed }: { user: MenuUser; orgs: { id: string; name: string }[]; activeOrgId: string; superAdmin?: boolean; variant: "sidebar" | "avatar" | "tab"; collapsed?: boolean }) {
+export function UserMenu({ user, orgs, activeOrgId, superAdmin, variant, usage }: { user: MenuUser; orgs: { id: string; name: string }[]; activeOrgId: string; superAdmin?: boolean; variant: "sidebar" | "avatar" | "tab"; usage?: MenuUsage | null }) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   return (
@@ -37,19 +43,14 @@ export function UserMenu({ user, orgs, activeOrgId, superAdmin, variant, collaps
         ) : (
           <button
             aria-label="Menu du compte"
-            title={collapsed ? user.name : undefined}
-            className={cn("flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors hover:bg-surface-2 data-[state=open]:bg-surface-2", collapsed && "justify-center")}
+            className="flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors hover:bg-surface-2 data-[state=open]:bg-surface-2"
           >
             <Avatar user={user} className="size-8" />
-            {!collapsed && (
-              <>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium">{user.name}</span>
-                  <span className="block truncate text-[11px] text-muted">{orgs.find((o) => o.id === activeOrgId)?.name ?? user.email}</span>
-                </span>
-                <ChevronsUpDown className="size-4 shrink-0 text-muted" aria-hidden />
-              </>
-            )}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-medium">{user.name}</span>
+              <span className="block truncate text-[11px] text-muted">{orgs.find((o) => o.id === activeOrgId)?.name ?? user.email}</span>
+            </span>
+            <ChevronsUpDown className="size-4 shrink-0 text-muted" aria-hidden />
           </button>
         )}
       </DropdownTrigger>
@@ -58,6 +59,15 @@ export function UserMenu({ user, orgs, activeOrgId, superAdmin, variant, collaps
           <div className="truncate text-sm font-medium">{user.name}</div>
           <div className="truncate text-xs text-muted">{user.email}</div>
         </div>
+        {usage && (
+          <div className="px-1 pb-1">
+            {usage.href ? (
+              <Link href={usage.href} className="block rounded-lg px-1.5 py-2 hover:bg-surface-2"><ScanMeter usage={usage} /></Link>
+            ) : (
+              <div className="px-1.5 py-2"><ScanMeter usage={usage} /></div>
+            )}
+          </div>
+        )}
         <DropdownSeparator />
         {orgs.length > 1 && (
           <>
@@ -79,8 +89,13 @@ export function UserMenu({ user, orgs, activeOrgId, superAdmin, variant, collaps
         <DropdownSeparator />
         <DropdownItem onSelect={() => router.push("/settings")}><Settings />Paramètres</DropdownItem>
         {superAdmin && <DropdownItem onSelect={() => router.push("/admin")}><ShieldCheck />Administration</DropdownItem>}
+        <DropdownSeparator />
         <DropdownItem onSelect={async () => { await authClient.signOut(); router.replace("/login"); }}><LogOut />Se déconnecter</DropdownItem>
       </DropdownContent>
     </Dropdown>
   );
+}
+
+function ScanMeter({ usage }: { usage: MenuUsage }) {
+  return <UsageMeter compact label={`Scans IA · ${PLAN_NAME[usage.planId]}`} used={usage.used} limit={usage.limit} unit="ce mois-ci" />;
 }

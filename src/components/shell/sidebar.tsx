@@ -4,17 +4,12 @@ import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 import { motion } from "motion/react";
 import { NAV } from "./nav";
-import { UserMenu, type MenuUser } from "./user-menu";
+import { UserMenu, type MenuUsage, type MenuUser } from "./user-menu";
 import { Kbd } from "@/components/ui/misc";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
-import { UsageMeter } from "@/components/billing/UsageMeter";
-import { PLAN_NAME } from "@/components/billing/labels";
-import type { PlanId } from "@/lib/plans";
 
-type SidebarUsage = { planId: PlanId; used: number; limit: number; href: string | null };
-
-export function Sidebar({ inboxCount, orgName, usage, superAdmin, user, orgs, activeOrgId }: { inboxCount: number; orgName: string; usage?: SidebarUsage | null; superAdmin?: boolean; user: MenuUser; orgs: { id: string; name: string }[]; activeOrgId: string }) {
+export function Sidebar({ inboxCount, usage, superAdmin, user, orgs, activeOrgId }: { inboxCount: number; usage?: MenuUsage | null; superAdmin?: boolean; user: MenuUser; orgs: { id: string; name: string }[]; activeOrgId: string }) {
   const pathname = usePathname();
   return (
     <aside
@@ -33,7 +28,6 @@ export function Sidebar({ inboxCount, orgName, usage, superAdmin, user, orgs, ac
           <span className="min-w-0 flex-1 truncate text-left">Rechercher…</span><span className="flex gap-0.5"><Kbd>⌘</Kbd><Kbd>K</Kbd></span>
         </button>
       </div>
-      <div className="mx-4 mb-3 truncate rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted" title={orgName}>{orgName}</div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3" aria-label="Navigation principale">
         {NAV.map((item) => {
           const active = pathname === item.href || pathname.startsWith(item.href + "/");
@@ -56,22 +50,9 @@ export function Sidebar({ inboxCount, orgName, usage, superAdmin, user, orgs, ac
           );
         })}
       </nav>
-      <div className="space-y-2 p-3">
-        {usage && <ScanUsage usage={usage} />}
-        <div className="border-t border-border pt-2">
-          <UserMenu variant="sidebar" user={user} orgs={orgs} activeOrgId={activeOrgId} superAdmin={superAdmin} />
-        </div>
+      <div className="border-t border-border p-3">
+        <UserMenu variant="sidebar" user={user} orgs={orgs} activeOrgId={activeOrgId} superAdmin={superAdmin} usage={usage} />
       </div>
     </aside>
-  );
-}
-
-/** Compact scan-quota indicator (links to Billing for Owners / Admins). */
-function ScanUsage({ usage }: { usage: SidebarUsage }) {
-  const body = <UsageMeter compact label={`Scans IA · ${PLAN_NAME[usage.planId]}`} used={usage.used} limit={usage.limit} unit="ce mois-ci" />;
-  return usage.href ? (
-    <Link href={usage.href} className="block rounded-xl border border-border p-3 hover:border-border-strong">{body}</Link>
-  ) : (
-    <div className="rounded-xl border border-border p-3">{body}</div>
   );
 }
