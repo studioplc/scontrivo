@@ -13,7 +13,7 @@ export default async function NotificationsPage() {
       <PageHeader title="Notifications" description="Choisissez comment être informé des justificatifs analysés, vérifications, doublons et approbations." />
       <div className="space-y-6">
       <NotifyModePicker initial={s?.notifyMode ?? "ANOMALIES"} />
-      <NotificationPrefs initial={{ notifyInApp: s?.notifyInApp ?? true, notifyEmail: s?.notifyEmail ?? false, notifyPush: s?.notifyPush ?? false }} />
+      <NotificationPrefs initial={{ notifyInApp: s?.notifyInApp ?? true, notifyEmail: s?.notifyEmail ?? true, notifyPush: s?.notifyPush ?? false }} />
       </div>
     </>
   );

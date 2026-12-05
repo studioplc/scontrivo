@@ -217,7 +217,7 @@ model UserSettings {
   theme         String  @default("system") // light | dark | system
   activeOrganizationId String?
   notifyInApp   Boolean @default(true)
-  notifyEmail   Boolean @default(false)
+  notifyEmail   Boolean @default(true)  // e-mail summary when receipts have been processed
   notifyPush    Boolean @default(false)
   notifyMode    NotifyMode @default(ANOMALIES)
   lastDigestAt  DateTime?
@@ -557,6 +557,7 @@ model Document {
   processingStage  ProcessingStage @default(RECEIVED)
   processingStartedAt DateTime?
   processingFinishedAt DateTime?
+  processedEmailAt DateTime?     // "your receipts were processed" e-mail sent (one e-mail per batch)
   duplicateOfExpenseId String?     // exact duplicate (same file) of an existing expense: no second expense is created
   driveStatus      SyncStatus     @default(NOT_CONFIGURED)
   clientCaptureId  String?        // idempotency key from the offline queue

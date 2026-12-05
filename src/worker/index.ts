@@ -1,12 +1,13 @@
 /**
  * Background worker — run as a separate process (docker service "worker").
  *   tsx --conditions=react-server src/worker/index.ts
- * Handles: AI extraction, the daily FX refresh, digests, PDF thumbnails, receipts forwarded by e-mail and the Google Drive copy.
+ * Handles: AI extraction, the daily FX refresh, digests, PDF thumbnails, receipts forwarded by e-mail, the
+ * "receipts processed" e-mail and the Google Drive copy.
  */
 import "dotenv/config";
 import { Worker, UnrecoverableError } from "bullmq";
 import { redis } from "@/server/jobs/connection";
-import { QUEUE, queue, enqueueDriveSync, enqueueDriveSyncForOrg } from "@/server/jobs/queues";
+import { QUEUE, queue, enqueueDriveSync, enqueueDriveSyncForOrg, enqueueProcessedEmail } from "@/server/jobs/queues";
 import { processExtraction, markExtractionFailed, PermanentError } from "@/server/jobs/extract";
 import { db } from "@/server/db";
 import { refreshLatest } from "@/server/fx";
@@ -14,6 +15,7 @@ import { sendDigests } from "@/server/automation/notify";
 import { generatePdfPreview } from "@/server/documents/pdf-preview";
 import { syncDrive } from "@/server/integrations/google-drive/sync";
 import { processInboundEmail, type InboundEmailJob } from "@/server/inbound/brevo";
+import { sendProcessedEmail } from "@/server/notify-email/processed";
 
 const concurrency = Number(process.env.AI_CONCURRENCY ?? 3);
 
@@ -23,16 +25,28 @@ const extractWorker = new Worker(
     try {
       await processExtraction(job.data, job.attemptsMade + 1);
       await enqueueDriveSyncForOrg(job.data.orgId).catch((e) => console.error(`[drive] enqueue: ${(e as Error).message}`));
+      await scheduleProcessedEmail(job.data.documentId);
     } catch (e) {
       const err = e as Error;
       const final = e instanceof PermanentError || job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
       await markExtractionFailed(job.data, err, final);
+      if (final) await scheduleProcessedEmail(job.data.documentId);
       if (e instanceof PermanentError) throw new UnrecoverableError(err.message);
       throw err;
     }
   },
   { connection: redis(), concurrency, limiter: { max: 30, duration: 60_000 } },
 );
+
+/** After a receipt is analysed (or definitively failed): queue the member's "receipts processed" e-mail. */
+async function scheduleProcessedEmail(documentId: string) {
+  try {
+    const d = await db.document.findUnique({ where: { id: documentId }, select: { organizationId: true, uploadedById: true, source: true, isPrimary: true } });
+    if (d?.uploadedById && d.isPrimary && d.source !== "DEMO") await enqueueProcessedEmail(d.organizationId, d.uploadedById);
+  } catch (e) {
+    console.error(`[processed-email] enqueue: ${(e as Error).message}`);
+  }
+}
 
 const maintenance = new Worker(
   QUEUE.maintenance,
@@ -53,6 +67,12 @@ const maintenance = new Worker(
     if (job.name === "inbound-email") {
       const r = await processInboundEmail(job.data as InboundEmailJob); // Drive copy follows the AI analysis, as for any receipt
       if (r.imported) console.log(`[inbound] ${r.imported} receipt(s) imported`);
+    }
+    if (job.name === "processed-email") {
+      const { orgId, userId } = job.data as { orgId: string; userId: string };
+      const r = await sendProcessedEmail(orgId, userId);
+      if ("wait" in r) await enqueueProcessedEmail(orgId, userId, 60_000); // batch still being analysed: check again in a minute
+      else if ("sent" in r) console.log(`[processed-email] e-mail sent (${r.sent} receipt(s))`);
     }
     if (job.name === "drive-sweep") {
       const list = await db.integration.findMany({ where: { type: "GOOGLE_DRIVE", status: { in: ["CONNECTED", "ERROR"] } }, select: { id: true } });

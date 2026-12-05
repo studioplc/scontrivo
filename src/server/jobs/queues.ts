@@ -70,3 +70,24 @@ export async function enqueueDriveSyncForOrg(orgId: string, delayMs = 30_000) {
   const list = await db.integration.findMany({ where: { organizationId: orgId, type: "GOOGLE_DRIVE", status: { in: ["CONNECTED", "ERROR"] } }, select: { id: true } });
   for (const i of list) await enqueueDriveSync(i.id, delayMs);
 }
+
+/**
+ * "Receipts processed" e-mail for one member, sent once their batch is fully analysed (see notify-email/processed.ts).
+ * The delay groups receipts that finish close together; one pending job per member, plus one follow-up slot
+ * when the job is already running (same pattern as the Drive copy).
+ */
+export async function enqueueProcessedEmail(orgId: string, userId: string, delayMs = 90_000) {
+  const q = queue(QUEUE.maintenance);
+  const opts = { attempts: 3, backoff: { type: "exponential", delay: 60_000 }, delay: delayMs };
+  for (const jobId of [`processed-email-${orgId}-${userId}`, `processed-email-${orgId}-${userId}-next`]) {
+    const existing = await q.getJob(jobId);
+    if (!existing) return q.add("processed-email", { orgId, userId }, { ...opts, jobId });
+    const state = await existing.getState();
+    if (state === "waiting" || state === "delayed" || state === "prioritized") return existing;
+    if (state === "completed" || state === "failed") {
+      await existing.remove().catch(() => undefined);
+      return q.add("processed-email", { orgId, userId }, { ...opts, jobId });
+    }
+  }
+  return null;
+}
