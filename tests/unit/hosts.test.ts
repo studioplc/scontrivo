@@ -15,6 +15,8 @@ describe("www (marketing) vs app host", () => {
     expect(r("www.impekko.com", "/")).toBeNull();
     expect(r("www.impekko.com", "/pricing")).toBeNull();
     expect(r("www.impekko.com", "/legal/terms")).toBeNull();
+    expect(r("www.impekko.com", "/alternatives/n2f")).toBeNull();
+    expect(r("www.impekko.com", "/outils/indemnites-kilometriques")).toBeNull();
     expect(r("www.impekko.com", "/login")).toBe("https://app.impekko.com/login");
     expect(r("www.impekko.com", "/checkout", "?plan=pro&interval=year")).toBe("https://app.impekko.com/checkout?plan=pro&interval=year");
   });
@@ -25,6 +27,7 @@ describe("www (marketing) vs app host", () => {
     expect(r("app.impekko.com", "/")).toBe("https://app.impekko.com/dashboard");
     expect(r("app.impekko.com", "/pricing", "?lang=en")).toBe("https://www.impekko.com/pricing?lang=en");
     expect(r("APP.impekko.com", "/settings")).toBeNull();
+    expect(r("app.impekko.com", "/alternatives", "?lang=fr")).toBe("https://www.impekko.com/alternatives?lang=fr");
   });
 
   it("keeps brand, PWA and health files on both hosts", () => {

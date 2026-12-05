@@ -56,3 +56,20 @@ export async function marketingMetadata(path: string, page: PageKey, searchParam
     },
   };
 }
+
+/** Metadata for a French-only public page (guides, tools, comparisons): canonical on ?lang=fr, no other alternates. */
+export function frenchPageMetadata(path: string, title: string, description: string, keywords: string[] = []): Metadata {
+  const base = siteUrl();
+  const url = `${base}${path}?${LOCALE_QUERY}=fr`;
+  return {
+    metadataBase: new URL(base),
+    title: { absolute: title },
+    description,
+    alternates: { canonical: url, languages: { fr: url } },
+    applicationName: "Impekko",
+    keywords,
+    openGraph: { type: "website", siteName: "Impekko", title, description, url, locale: "fr_FR" },
+    twitter: { card: "summary_large_image", title, description },
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" } },
+  };
+}

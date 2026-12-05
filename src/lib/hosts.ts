@@ -21,7 +21,7 @@ export function hostConfig(env: { SITE_URL?: string; APP_URL?: string } = { SITE
 }
 
 /** Pages of the marketing site (exact path or prefix). */
-const MARKETING = ["/pricing", "/features", "/security", "/legal", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt"];
+const MARKETING = ["/pricing", "/features", "/security", "/legal", "/alternatives", "/outils", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt"];
 /** Served identically on both hosts: static brand files, PWA files, the social-preview image, health. */
 const SHARED = ["/_next", "/icons", "/brand", "/favicon.png", "/favicon.ico", "/manifest.webmanifest", "/sw.js", "/opengraph-image", "/api/health"];
 

@@ -31,6 +31,13 @@ export function Footer({ ctx }: { ctx: MarketingContext }) {
       title: f.resources,
       links: [
         { href: h("/#faq"), label: f.help },
+        // French-only guides and comparisons
+        ...(locale === "fr"
+          ? [
+              { href: "/outils/indemnites-kilometriques?lang=fr", label: "Indemnités kilométriques" },
+              { href: "/alternatives?lang=fr", label: "Comparatifs" },
+            ]
+          : []),
         ...(email ? [{ href: `mailto:${email}`, label: f.contact, external: true }] : []),
       ],
     },

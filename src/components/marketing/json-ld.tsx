@@ -115,3 +115,8 @@ export function JsonLd({ ctx, url, base, name, faq = false }: { ctx: MarketingCo
     });
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json({ "@context": "https://schema.org", "@graph": graph }) }} />;
 }
+
+/** Extra structured data for a single page (FAQ, breadcrumb, web application…), escaped like JsonLd. */
+export function PageJsonLd({ graph }: { graph: Record<string, unknown>[] }) {
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json({ "@context": "https://schema.org", "@graph": graph }) }} />;
+}
