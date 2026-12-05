@@ -211,3 +211,16 @@ export async function toJpeg(c: HTMLCanvasElement, maxBytes = 2.5 * 1024 * 1024)
   }
   return new Promise<Blob>((r) => cur.toBlob((x) => r(x!), "image/jpeg", 0.6));
 }
+
+/** Assembles cropped JPEG pages into one PDF (a multi-page receipt or invoice photographed page by page). */
+export async function imagesToPdf(jpegs: Blob[]): Promise<Blob> {
+  const { PDFDocument } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  for (const b of jpegs) {
+    const img = await doc.embedJpg(new Uint8Array(await b.arrayBuffer()));
+    const w = 595; // A4 width in points; the height follows the page's own proportions
+    const h = Math.round((img.height / img.width) * w);
+    doc.addPage([w, h]).drawImage(img, { x: 0, y: 0, width: w, height: h });
+  }
+  return new Blob([(await doc.save()) as BlobPart], { type: "application/pdf" });
+}

@@ -3,12 +3,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
-import { Check, ImagePlus, Loader2, MapPin, RotateCcw, RotateCw, ScanLine, Sparkles, TriangleAlert, X, Zap, FileUp, Contrast, Layers } from "lucide-react";
+import { Check, FilePlus2, ImagePlus, Loader2, MapPin, RotateCcw, RotateCw, ScanLine, Sparkles, TriangleAlert, X, Zap, FileUp, Contrast, Layers } from "lucide-react";
 import { enqueue, flush, list, onQueueChange, preview, type QueueItem } from "@/lib/offline-queue";
-import { blurScore, detectCorners, enhance, loadBitmap, rotate, toJpeg, warp, type Pt } from "@/lib/image-tools";
+import { blurScore, detectCorners, enhance, imagesToPdf, loadBitmap, rotate, toJpeg, warp, type Pt } from "@/lib/image-tools";
 import { cn } from "@/lib/utils";
 import { PostCapture } from "./post-capture";
 
+const MAX_PAGES = 10;
+type Page = { blob: Blob; url: string };
 type Draft = { file: Blob; name: string; source: "CAMERA" | "GALLERY"; bmp: ImageBitmap; corners: Pt[]; confident: boolean; rotation: 0 | 90 | 180 | 270; mode: "auto" | "scan" | "none"; blur: number };
 
 export function CaptureFlow() {
@@ -31,6 +33,9 @@ export function CaptureFlow() {
   const [burstCount, setBurstCount] = useState(0);
   const [processing, setProcessing] = useState(0);
   const lastShot = useRef(0);
+  // Multi-page document: each page is cropped in the editor, then all pages are assembled into one PDF.
+  const [pages, setPages] = useState<Page[]>([]);
+  const pagesSource = useRef<Draft["source"]>("CAMERA");
 
   // queue tray
   const refreshQueue = useCallback(async () => {
@@ -137,24 +142,67 @@ export function CaptureFlow() {
     flush().then((n) => n && router.refresh());
   }
 
+  const render = async (d: Draft) => {
+    let c = warp(d.bmp, d.corners);
+    if (d.rotation) c = rotate(c, d.rotation === 270 ? -90 : (d.rotation as 90 | 180));
+    return toJpeg(enhance(c, d.mode));
+  };
+
+  const clearPages = () => setPages((prev) => { prev.forEach((p) => URL.revokeObjectURL(p.url)); return []; });
+
+  /** Saves the pages as a single PDF document (one receipt, one expense). */
+  const savePages = async (blobs: Blob[]) => {
+    const pdf = await imagesToPdf(blobs);
+    const name = `capture-${new Date().toISOString().replace(/[:.]/g, "-")}-${blobs.length}-pages.pdf`;
+    await save(pdf, null, name, pagesSource.current, { follow: true });
+    clearPages();
+  };
+
   const accept = async () => {
     if (!draft) return;
     setBusy(true);
     try {
-      let c = warp(draft.bmp, draft.corners);
-      if (draft.rotation) c = rotate(c, draft.rotation === 270 ? -90 : (draft.rotation as 90 | 180));
-      c = enhance(c, draft.mode);
-      const processed = await toJpeg(c);
-      await save(draft.file, processed, draft.name, draft.source, { follow: true });
+      const processed = await render(draft);
+      if (pages.length) await savePages([...pages.map((p) => p.blob), processed]);
+      else await save(draft.file, processed, draft.name, draft.source, { follow: true });
       setDraft(null);
+    } catch {
+      toast.error("Impossible d’enregistrer ce justificatif. Réessayez.");
     } finally { setBusy(false); }
+  };
+
+  /** Keeps the cropped page and goes back to the camera for the next one. */
+  const addPage = async () => {
+    if (!draft) return;
+    setBusy(true);
+    try {
+      const blob = await render(draft);
+      if (!pages.length) pagesSource.current = draft.source;
+      setPages((prev) => [...prev, { blob, url: URL.createObjectURL(blob) }]);
+      setDraft(null);
+      toast.message(`Page ${pages.length + 1} ajoutée. Photographiez la page suivante.`);
+    } finally { setBusy(false); }
+  };
+
+  const finishPages = async () => {
+    if (!pages.length) return;
+    setBusy(true);
+    try { await savePages(pages.map((p) => p.blob)); }
+    catch { toast.error("Impossible d’enregistrer ce justificatif. Réessayez."); }
+    finally { setBusy(false); }
+  };
+
+  const discardPages = () => {
+    if (pages.length && !window.confirm(`Abandonner ${pages.length > 1 ? `les ${pages.length} pages` : "la page"} non enregistrée${pages.length > 1 ? "s" : ""} ?`)) return false;
+    clearPages();
+    return true;
   };
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
       {/* top bar */}
       <div className="flex items-center justify-between px-4 pb-2 pt-[max(env(safe-area-inset-top),12px)]">
-        <button onClick={() => router.back()} className="grid size-10 place-items-center rounded-full bg-white/10" aria-label="Fermer"><X className="size-5" /></button>
+        <button onClick={() => { if (discardPages()) router.back(); }} className="grid size-10 place-items-center rounded-full bg-white/10" aria-label="Fermer"><X className="size-5" /></button>
         <div className="flex items-center gap-2">
           <button onClick={toggleBurst} className={cn("flex h-10 items-center gap-1.5 rounded-full px-3 text-xs", burst ? "bg-white text-black" : "bg-white/10")} aria-pressed={burst}>
             <Layers className="size-4" />Rafale
@@ -195,8 +243,26 @@ export function CaptureFlow() {
         <AnimatePresence>{flash && <motion.div initial={{ opacity: 0.9 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-white" />}</AnimatePresence>
       </div>
 
+      {/* pages of the document being photographed */}
+      {pages.length > 0 && (
+        <div className="flex items-center gap-2 px-4 pt-3">
+          <div className="scrollbar-none flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+            {pages.map((p, i) => (
+              <div key={p.url} className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-white/10 ring-1 ring-white/30">
+                <img src={p.url} alt={`Page ${i + 1}`} className="size-full object-cover" />
+                <span className="absolute bottom-0 right-0 rounded-tl bg-black/70 px-1 text-[10px] font-semibold">{i + 1}</span>
+              </div>
+            ))}
+          </div>
+          <button onClick={discardPages} className="h-10 shrink-0 rounded-full bg-white/10 px-3 text-xs">Annuler</button>
+          <button onClick={finishPages} disabled={busy} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#6558F5] px-4 text-sm font-semibold">
+            <Check className="size-4" />Terminer · {pages.length} page{pages.length > 1 ? "s" : ""}
+          </button>
+        </div>
+      )}
+
       {/* queue tray */}
-      {queue.length > 0 && (
+      {queue.length > 0 && !pages.length && (
         <div className="scrollbar-none flex gap-2 overflow-x-auto px-4 pt-3">
           {queue.map((q) => (
             <div key={q.id} className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-white/10">
@@ -215,7 +281,7 @@ export function CaptureFlow() {
         <button onClick={camState === "live" ? shoot : () => fallbackRef.current?.click()} disabled={busy && !burst} className={cn("grid size-20 place-items-center justify-self-center rounded-full border-4 transition active:scale-90", burst ? "border-[#10B981]" : "border-white/90")} aria-label={burst ? "Prendre la facturette suivante" : "Prendre une photo"}>
           <span className="size-[62px] rounded-full bg-white">{busy && <Loader2 className="m-auto mt-[19px] size-6 animate-spin text-black" />}</span>
         </button>
-        <button onClick={() => { flush(); router.push("/inbox"); }} className="justify-self-end rounded-full bg-white/10 px-4 py-2.5 text-sm font-medium">Terminé{queue.length ? ` · ${queue.length}` : ""}</button>
+        <button onClick={async () => { if (pages.length) await finishPages(); flush(); router.push("/inbox"); }} className="justify-self-end rounded-full bg-white/10 px-4 py-2.5 text-sm font-medium">Terminé{queue.length ? ` · ${queue.length}` : ""}</button>
       </div>
 
       <input ref={galleryRef} type="file" accept="image/*,application/pdf,.heic,.heif" multiple hidden onChange={async (e) => {
@@ -227,12 +293,12 @@ export function CaptureFlow() {
       <input ref={fallbackRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) (burst ? burstSave(f, f.name, "CAMERA") : openDraft(f, f.name, "CAMERA")); }} />
 
       <AnimatePresence>{after && <PostCapture key={after.clientId} clientId={after.clientId} online={after.online} onAnother={() => setAfter(null)} />}</AnimatePresence>
-      <AnimatePresence>{draft && <Editor draft={draft} setDraft={setDraft} onAccept={accept} busy={busy} />}</AnimatePresence>
+      <AnimatePresence>{draft && <Editor draft={draft} setDraft={setDraft} onAccept={accept} onAddPage={pages.length + 1 < MAX_PAGES ? addPage : undefined} pageCount={pages.length} busy={busy} />}</AnimatePresence>
     </div>
   );
 }
 
-function Editor({ draft, setDraft, onAccept, busy }: { draft: Draft; setDraft: (d: Draft | null) => void; onAccept: () => void; busy: boolean }) {
+function Editor({ draft, setDraft, onAccept, onAddPage, pageCount, busy }: { draft: Draft; setDraft: (d: Draft | null) => void; onAccept: () => void; onAddPage?: () => void; pageCount: number; busy: boolean }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const imgUrl = useRef<string>("");
   const [url, setUrl] = useState("");
@@ -274,7 +340,7 @@ function Editor({ draft, setDraft, onAccept, busy }: { draft: Draft; setDraft: (
     <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", damping: 32, stiffness: 320 }} className="absolute inset-0 z-10 flex flex-col bg-neutral-950">
       <div className="flex items-center justify-between px-4 pb-2 pt-[max(env(safe-area-inset-top),12px)]">
         <button onClick={() => setDraft(null)} className="h-10 rounded-full bg-white/10 px-4 text-sm">Reprendre</button>
-        <span className="text-sm text-white/70">Ajuster les coins</span>
+        <span className="text-sm text-white/70">{pageCount ? `Page ${pageCount + 1} · ajuster les coins` : "Ajuster les coins"}</span>
         <span className="w-[76px]" />
       </div>
       {(blurry || !draft.confident) && (
@@ -306,10 +372,15 @@ function Editor({ draft, setDraft, onAccept, busy }: { draft: Draft; setDraft: (
         ))}
       </div>
       {draft.rotation !== 0 && <p className="pt-1 text-center text-xs text-white/50">Pivoté de {draft.rotation}°</p>}
-      <div className="px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-4">
+      <div className="space-y-2 px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-4">
         <button onClick={onAccept} disabled={busy} className="flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-[#6558F5] py-3.5 text-base font-semibold">
-          {busy ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" />} Utiliser cette photo
+          {busy ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" />} {pageCount ? `Terminer · ${pageCount + 1} pages` : "Utiliser cette photo"}
         </button>
+        {onAddPage && (
+          <button onClick={onAddPage} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white/10 py-3 text-[15px] font-medium">
+            <FilePlus2 className="size-5" />{pageCount ? "Ajouter une autre page" : "Ajouter une page"}
+          </button>
+        )}
       </div>
     </motion.div>
   );
