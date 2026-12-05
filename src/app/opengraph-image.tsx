@@ -33,8 +33,8 @@ export default function OpengraphImage() {
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <svg width="56" height="56" viewBox="0 0 32 32">
               <rect width="32" height="32" rx="9" fill={C.electric} />
-              {[12.6, 17.8, 23].map((y) => <rect key={y} x="12.5" y={y} width="7" height="4" rx="1.2" fill="#fff" />)}
-              <circle cx="16" cy="7.6" r="3.2" fill={C.mint} />
+              <path d="M10.6 8.2L20.9 6.8L22.5 23.2C22.35 26.60 19.35 26.75 19.2 23.35C19.05 26.75 16.05 26.90 15.9 23.5C15.75 26.90 12.75 27.05 12.6 23.65C12.45 27.05 9.45 27.20 9.3 23.8Z" fill="#fff" stroke="#fff" strokeWidth={1.4} strokeLinejoin="round" />
+              <path d="M12.7 15.6L15.3 18.2L19.7 12.9" fill="none" stroke="#362A86" strokeWidth={2.7} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <div style={{ display: "flex", fontSize: 40, fontWeight: 700, color: "#fff", letterSpacing: -1.5 }}>
               {BRAND.name}

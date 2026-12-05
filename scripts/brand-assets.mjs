@@ -6,12 +6,12 @@
 import sharp from "sharp";
 import { writeFileSync } from "node:fs";
 
-// Lowercase "i": a perfectly aligned stack of three receipts topped by the emerald dot. 32×32 grid.
-const SLABS = [12.6, 17.8, 23].map((y) => ({ x: 12.5, y, w: 7, h: 4, rx: 1.2 }));
-const DOT = { cx: 16, cy: 7.6, r: 3.2 };
-const GRAD = `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7A6CFF"/><stop offset="1" stop-color="#5544E8"/></linearGradient></defs>`;
-const glyph = (ink = "#fff", dot = "#10B981") =>
-  `<g>${SLABS.map((s) => `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="${s.rx}" fill="${ink}"/>`).join("")}<circle cx="${DOT.cx}" cy="${DOT.cy}" r="${DOT.r}" fill="${dot}"/></g>`;
+// White receipt (slanted top, scalloped bottom) with a check mark, on a vertical violet gradient. 32×32 grid.
+const RECEIPT = "M10.6 8.2L20.9 6.8L22.5 23.2C22.35 26.60 19.35 26.75 19.2 23.35C19.05 26.75 16.05 26.90 15.9 23.5C15.75 26.90 12.75 27.05 12.6 23.65C12.45 27.05 9.45 27.20 9.3 23.8Z";
+const CHECK = "M12.7 15.6L15.3 18.2L19.7 12.9";
+const GRAD = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B7DF2"/><stop offset="1" stop-color="#5343D6"/></linearGradient></defs>`;
+const glyph = (paper = "#fff", ink = "#362A86") =>
+  `<g><path d="${RECEIPT}" fill="${paper}" stroke="${paper}" stroke-width="1.4" stroke-linejoin="round"/><path d="${CHECK}" fill="none" stroke="${ink}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${GRAD}<rect width="32" height="32" rx="9" fill="url(#g)"/>${glyph()}</svg>`;
 const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${GRAD}<rect width="32" height="32" fill="url(#g)"/><g transform="translate(4.8 4.8) scale(.7)">${glyph()}</g></svg>`;
@@ -24,7 +24,7 @@ writeFileSync("public/icons/icon.svg", icon);
 writeFileSync("public/icons/maskable.svg", maskable);
 writeFileSync("public/brand/logo-light.svg", lockup(tile, "#111827", "#10B981"));
 writeFileSync("public/brand/logo-dark.svg", lockup(tile, "#FFFFFF", "#10B981"));
-writeFileSync("public/brand/logo-mono.svg", lockup(glyph("#111827", "#111827"), "#111827", "#111827"));
+writeFileSync("public/brand/logo-mono.svg", lockup(glyph("#111827", "#FFFFFF"), "#111827", "#111827"));
 
 const png = (svg, size, out) => sharp(Buffer.from(svg), { density: 1200 }).resize(size, size).png().toFile(out);
 // apple-touch: no rounded corners / transparency (iOS applies its own mask)
