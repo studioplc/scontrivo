@@ -1,4 +1,4 @@
-import { User, Bell, Building2, Coins, Tags, Users, HardDrive, Activity, CreditCard, Workflow, Wallet, FolderSync } from "lucide-react";
+import { User, Bell, Building2, Coins, Tags, Users, HardDrive, CreditCard, Workflow, Wallet, FolderSync } from "lucide-react";
 import type { MessageKey } from "@/i18n";
 import type { Permission } from "@/server/permissions";
 
@@ -16,7 +16,6 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
   { href: "/settings/billing", key: "billing", icon: CreditCard, group: "workspace", perm: "billing:manage" },
   { href: "/settings/storage", key: "storage", icon: HardDrive, group: "data" },
   { href: "/settings/google-drive", key: "googleDrive", icon: FolderSync, group: "data" },
-  { href: "/settings/system", key: "system", icon: Activity, group: "data", perm: "system:health" },
 ];
 
 export const titleKey = (k: SettingsItem["key"]) => `settings.${k}.title` as MessageKey;

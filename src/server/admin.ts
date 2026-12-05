@@ -135,6 +135,22 @@ export async function adminOrganizations() {
   });
 }
 
+/** /admin/storage: per-organisation storage policy and disk use, plus every backup run. */
+export async function adminStorage() {
+  const [orgs, docs, backups] = await Promise.all([
+    db.organization.findMany({ orderBy: { createdAt: "desc" }, take: 500, select: { id: true, name: true, settings: { select: { retentionYears: true, maxUploadMb: true } } } }),
+    db.document.groupBy({ by: ["organizationId"], _count: true, _sum: { sizeBytes: true } }),
+    db.backupRecord.findMany({ orderBy: { startedAt: "desc" }, take: 30 }),
+  ]);
+  return {
+    orgs: orgs.map((o) => {
+      const d = docs.find((x) => x.organizationId === o.id);
+      return { id: o.id, name: o.name, retentionYears: o.settings?.retentionYears ?? 7, maxUploadMb: o.settings?.maxUploadMb ?? 25, documents: d?._count ?? 0, storageBytes: num(d?._sum.sizeBytes) };
+    }),
+    backups: backups.map((b) => ({ id: b.id, kind: b.kind, status: b.status, error: b.error, startedAt: b.startedAt, finishedAt: b.finishedAt, sizeBytes: b.sizeBytes ? Number(b.sizeBytes) : null, sha256: b.sha256 })),
+  };
+}
+
 /** Platform-wide AI usage for /admin/ai: this month vs budget, 6-month history, recent calls and jobs. */
 export async function adminAiUsage() {
   const now = new Date();

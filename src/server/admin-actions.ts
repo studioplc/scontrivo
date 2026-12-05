@@ -61,3 +61,16 @@ export async function testPlatformAi() {
     return r;
   });
 }
+
+const StoragePolicy = z.object({ orgId: z.string().min(1), retentionYears: z.number().int().min(1).max(30), maxUploadMb: z.number().int().min(1).max(100) });
+
+/** Retention period and upload limit of one organisation (super administrator only; not editable by the organisation). */
+export async function updateOrgStoragePolicy(input: z.input<typeof StoragePolicy>) {
+  return action(async () => {
+    const me = await requireSuperAdminAction();
+    const v = StoragePolicy.parse(input);
+    await db.organizationSettings.update({ where: { organizationId: v.orgId }, data: { retentionYears: v.retentionYears, maxUploadMb: v.maxUploadMb } });
+    await audit({ orgId: v.orgId, userId: me.id, action: "platform.storage_policy_updated", metadata: { retentionYears: v.retentionYears, maxUploadMb: v.maxUploadMb } });
+    revalidatePath("/admin/storage");
+  }, "Politique enregistrée");
+}

@@ -8,6 +8,8 @@ const TABS = [
   { href: "/admin/users", label: "Utilisateurs" },
   { href: "/admin/organizations", label: "Organisations" },
   { href: "/admin/ai", label: "IA" },
+  { href: "/admin/storage", label: "Stockage" },
+  { href: "/admin/system", label: "Système" },
 ];
 
 export function AdminNav() {

@@ -33,7 +33,8 @@ export const GET = route(async (req: Request, { params }: { params: Promise<{ id
       "Cache-Control": "private, max-age=3600",
       "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${safeName}"`,
       "X-Content-Type-Options": "nosniff",
-      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'",
+      "X-Frame-Options": "SAMEORIGIN", // the expense page shows PDFs in an <object>; other sites still cannot frame them
     },
   });
 });
