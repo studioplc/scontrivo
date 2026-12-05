@@ -1,4 +1,4 @@
-import { LayoutDashboard, Inbox, ReceiptText, Images, FileStack, ChartNoAxesCombined, Store, Home, Camera, FileText, User, Wallet } from "lucide-react";
+import { LayoutDashboard, Inbox, ReceiptText, Images, FileStack, ChartNoAxesCombined, Store, Home, Camera, FileText, Wallet } from "lucide-react";
 
 export const NAV = [
   { href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
@@ -16,5 +16,4 @@ export const MOBILE_NAV = [
   { href: "/expenses", label: "Dépenses", icon: Wallet },
   { href: "/capture", label: "Capturer", icon: Camera, primary: true },
   { href: "/reports", label: "Notes", icon: FileText },
-  { href: "/settings/profile", label: "Profil", icon: User },
 ];

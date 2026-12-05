@@ -9,7 +9,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   const items = SETTINGS_ITEMS.filter((i) => !i.perm || ctx.can(i.perm)).map((i) => ({ href: i.href, label: t(titleKey(i.key)), group: i.group, key: i.key }));
   const groups = { personal: t(groupKey("personal")), workspace: t(groupKey("workspace")), data: t(groupKey("data")) };
   return (
-    <div className="flex gap-10">
+    <div className="flex flex-col lg:flex-row lg:gap-10">
       <SettingsNav items={items} groups={groups} />
       <div className="min-w-0 flex-1">{children}</div>
     </div>

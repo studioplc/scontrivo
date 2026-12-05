@@ -18,15 +18,21 @@ function Avatar({ user, className }: { user: MenuUser; className?: string }) {
 
 /**
  * Account menu: identity, organisation switch, theme, Settings, Administration (super admins), sign out.
- * variant "sidebar" = full-width row at the bottom of the desktop sidebar; "avatar" = round button (mobile top bar).
+ * variant "sidebar" = full-width row at the bottom of the desktop sidebar; "tab" = last item of the mobile bottom bar;
+ * "avatar" = round button.
  */
-export function UserMenu({ user, orgs, activeOrgId, superAdmin, variant, collapsed }: { user: MenuUser; orgs: { id: string; name: string }[]; activeOrgId: string; superAdmin?: boolean; variant: "sidebar" | "avatar"; collapsed?: boolean }) {
+export function UserMenu({ user, orgs, activeOrgId, superAdmin, variant, collapsed }: { user: MenuUser; orgs: { id: string; name: string }[]; activeOrgId: string; superAdmin?: boolean; variant: "sidebar" | "avatar" | "tab"; collapsed?: boolean }) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   return (
     <Dropdown>
       <DropdownTrigger asChild>
-        {variant === "avatar" ? (
+        {variant === "tab" ? (
+          <button aria-label="Menu du compte" className="flex flex-col items-center gap-1 py-2 text-[10.5px] font-medium text-muted data-[state=open]:text-brand">
+            <Avatar user={user} className="size-[26px] text-[10px] ring-0" />
+            Profil
+          </button>
+        ) : variant === "avatar" ? (
           <button className="rounded-full" aria-label="Menu du compte"><Avatar user={user} /></button>
         ) : (
           <button
@@ -47,7 +53,7 @@ export function UserMenu({ user, orgs, activeOrgId, superAdmin, variant, collaps
           </button>
         )}
       </DropdownTrigger>
-      <DropdownContent className="w-64" side={variant === "sidebar" ? "top" : "bottom"} align={variant === "sidebar" ? "start" : "end"}>
+      <DropdownContent className="w-64" side={variant === "avatar" ? "bottom" : "top"} align={variant === "sidebar" ? "start" : "end"}>
         <div className="px-2.5 py-2">
           <div className="truncate text-sm font-medium">{user.name}</div>
           <div className="truncate text-xs text-muted">{user.email}</div>

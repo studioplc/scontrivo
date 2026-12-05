@@ -13,7 +13,7 @@ export function SettingsNav({ items, groups }: { items: NavEntry[]; groups: Reco
   return (
     <>
       {!isHub && (
-        <Link href="/settings" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-fg lg:hidden">
+        <Link href="/settings" className="mb-4 inline-flex items-center gap-1 self-start text-sm text-muted hover:text-fg lg:hidden">
           <ChevronLeft className="size-4" />Paramètres
         </Link>
       )}

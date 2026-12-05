@@ -5,7 +5,6 @@ import { db } from "@/server/db";
 import { getKpis, getMonthlyTrend, getByCategory, getTopSuppliers, getRecentExpenses, getInsights, forecastNext } from "@/server/analytics";
 import { rangeQuery, resolveRange } from "@/components/shell/period";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/misc";
 import { AreaTrend, BarBreakdown, DonutBreakdown } from "@/components/charts";
 import { InsightsList } from "@/components/analytics/insights-list";
@@ -64,7 +63,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <h1 className="text-2xl font-semibold tracking-tight">{hello(greeting())}</h1>
           <p className="text-sm text-muted">{range.label} · montants en {cur}</p>
         </div>
-        <div className="flex flex-wrap gap-2"><Suspense><PeriodPicker defaultPeriod="this-month" /></Suspense><Button variant="secondary" asChild><Link href="/inbox?upload=1">Importer</Link></Button><Button asChild><Link href="/capture"><Camera />Capturer</Link></Button></div>
+        <div className="flex flex-wrap gap-2"><Suspense><PeriodPicker defaultPeriod="this-month" /></Suspense></div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

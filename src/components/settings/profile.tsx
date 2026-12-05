@@ -27,10 +27,10 @@ export function ProfileForm({ user, settings }: { user: { name: string; email: s
   return (
     <Section title="Informations personnelles" description="La façon dont vous apparaissez auprès de vos collègues.">
       <div className="mb-6 flex items-center gap-4">
-        <div className="grid size-16 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-brand to-[#9b8cff] text-lg font-semibold text-white">
+        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-brand to-[#9b8cff] text-lg font-semibold text-white">
           {user.image ? <img src={user.image} alt="" className="size-full object-cover" /> : initials(user.name)}
         </div>
-        <div className="flex gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2">
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = "";
