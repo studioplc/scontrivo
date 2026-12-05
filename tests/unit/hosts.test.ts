@@ -16,6 +16,7 @@ describe("www (marketing) vs app host", () => {
     expect(r("www.impekko.com", "/pricing")).toBeNull();
     expect(r("www.impekko.com", "/legal/terms")).toBeNull();
     expect(r("www.impekko.com", "/alternatives/n2f")).toBeNull();
+    expect(r("www.impekko.com", "/google471ab6a0b934c729.html")).toBeNull(); // Search Console ownership file
     expect(r("www.impekko.com", "/outils/indemnites-kilometriques")).toBeNull();
     expect(r("www.impekko.com", "/login")).toBe("https://app.impekko.com/login");
     expect(r("www.impekko.com", "/checkout", "?plan=pro&interval=year")).toBe("https://app.impekko.com/checkout?plan=pro&interval=year");
