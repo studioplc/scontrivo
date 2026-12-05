@@ -72,7 +72,7 @@ export function toInboundJob(item: BrevoItem, domain = inboundDomain()): Inbound
 
 const RECEIPT_TYPES = /^(application\/pdf|image\/(jpeg|jpg|pjpeg|png|webp|heic|heif|tiff))$/;
 const RECEIPT_EXT = /\.(pdf|jpe?g|png|webp|heic|heif|tiff?)$/i;
-export const SPAM_LIMIT = 5;
+export const SPAM_LIMIT = 10; // the address is already secret: only obvious spam is dropped (a plain forwarded receipt can score ~5)
 const HOURLY_LIMIT = 60; // documents per member and hour by e-mail: protects against a leaked address
 
 /** Attachments worth importing: PDF and photos; skips signatures, logos and tracking pixels. Pure (tested). */
