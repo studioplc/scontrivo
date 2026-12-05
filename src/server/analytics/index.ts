@@ -100,6 +100,51 @@ export async function getMonthlyTrend(ctx: Ctx, months = 12, f: AnalyticsFilters
   return out;
 }
 
+export type TrendPoint = { key: string; label: string; total: string; count: number; previousYear: string; from: string; to: string; href: string };
+
+/**
+ * Spending over the selected period (dashboard and analytics charts): one point per day for short periods
+ * (≤ 62 days: this month, this quarter…), one per month otherwise. "Depuis le début" starts at the first expense.
+ * previousYear = same day / month one year earlier.
+ */
+export async function getPeriodTrend(ctx: Ctx, range: Range, f: AnalyticsFilters = {}): Promise<{ unit: "day" | "month"; points: TrendPoint[] }> {
+  const DAY = 86_400_000;
+  let from = range.from;
+  if (from.getUTCFullYear() <= 2000) {
+    const first = await db.$queryRaw<{ d: Date | null }[]>`SELECT MIN(e."transactionDate") AS d FROM "Expense" e WHERE ${scopeSql(ctx, f)}`;
+    const now = new Date();
+    from = first[0]?.d ?? new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  }
+  const to = range.to;
+  const unit: "day" | "month" = (to.getTime() - from.getTime()) / DAY <= 62 ? "day" : "month";
+  let start = unit === "day" ? new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate())) : new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), 1));
+  const step = (d: Date, k = 1) => (unit === "day" ? new Date(d.getTime() + k * DAY) : new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + k, 1)));
+  if (unit === "month") {
+    let n = 0;
+    for (let d = start; d < to; d = step(d)) n++;
+    if (n > 60) start = step(start, n - 60); // at most 5 years of bars
+  }
+  const fmt = unit === "day" ? "YYYY-MM-DD" : "YYYY-MM";
+  const pyFrom = new Date(Date.UTC(start.getUTCFullYear() - 1, start.getUTCMonth(), start.getUTCDate()));
+  const rows = await db.$queryRaw<{ k: string; total: unknown; n: bigint }[]>`
+    SELECT to_char(date_trunc(${unit}, e."transactionDate"), ${fmt}) AS k, SUM(e."baseAmount") AS total, COUNT(*) AS n
+    FROM "Expense" e WHERE ${scopeSql(ctx, f, { from: pyFrom, to })} GROUP BY 1`;
+  const map = new Map(rows.map((r) => [r.k, r]));
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const points: TrendPoint[] = [];
+  for (let d = start, i = 0; d < to; d = step(d), i++) {
+    const key = unit === "day" ? day(d) : day(d).slice(0, 7);
+    const pyKey = `${d.getUTCFullYear() - 1}${key.slice(4)}`;
+    const r = map.get(key);
+    const label = unit === "day"
+      ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }).format(d)
+      : new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" }).format(d) + (d.getUTCMonth() === 0 || i === 0 ? ` ${String(d.getUTCFullYear()).slice(2)}` : "");
+    const last = unit === "day" ? d : new Date(step(d).getTime() - DAY);
+    points.push({ key, label, total: r ? s(r.total) : "0.00", count: r ? Number(r.n) : 0, previousYear: map.get(pyKey) ? s(map.get(pyKey)!.total) : "0.00", from: day(d), to: day(last), href: `/expenses?from=${day(d)}&to=${day(last)}` });
+  }
+  return { unit, points };
+}
+
 export type Slice = { id: string | null; name: string; color?: string; total: string; count: number; share: number };
 
 function withShare(rows: { id: string | null; name: string | null; color?: string | null; total: unknown; n: bigint }[], fallback: string): Slice[] {
@@ -249,4 +294,10 @@ export function forecastNext(points: MonthPoint[], horizon = 3): { month: string
     out.push({ month: key, label: new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" }).format(d), forecast: v.toFixed(2) });
   }
   return out;
+}
+
+/** Forecast for a period chart: only month bars ending on the current month (a projection of past days makes no sense). */
+export function forecastForTrend(t: { unit: "day" | "month"; points: TrendPoint[] }, horizon: number, now = new Date()) {
+  if (t.unit !== "month" || t.points.length < 4 || t.points.at(-1)!.key !== now.toISOString().slice(0, 7)) return [];
+  return forecastNext(t.points.map((p) => ({ month: p.key, label: p.label, total: p.total, count: p.count, previousYear: p.previousYear })), horizon);
 }

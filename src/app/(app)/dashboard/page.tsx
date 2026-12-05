@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Camera, FileWarning, Inbox, Loader2, PenLine, Receipt, Sparkles, Wallet } from "lucide-react";
 import { requirePageContext } from "@/server/tenancy";
 import { db } from "@/server/db";
-import { getKpis, getMonthlyTrend, getByCategory, getTopSuppliers, getRecentExpenses, getInsights, forecastNext } from "@/server/analytics";
+import { getKpis, getPeriodTrend, forecastForTrend, getByCategory, getTopSuppliers, getRecentExpenses, getInsights } from "@/server/analytics";
 import { rangeQuery, resolveRange } from "@/components/shell/period";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/misc";
@@ -48,11 +48,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   }
 
   const [kpis, trend, byCat, suppliers, recent, insights] = await Promise.all([
-    getKpis(ctx, range), getMonthlyTrend(ctx, 12), getByCategory(ctx, range), getTopSuppliers(ctx, range, 6), getRecentExpenses(ctx, 8), getInsights(ctx, 5),
+    getKpis(ctx, range), getPeriodTrend(ctx, range), getByCategory(ctx, range), getTopSuppliers(ctx, range, 6), getRecentExpenses(ctx, 8), getInsights(ctx, 5),
   ]);
-  const forecast = forecastNext(trend, 2);
+  const forecast = forecastForTrend(trend, 2);
   const trendData = [
-    ...trend.map((p) => ({ label: p.label, value: Number(p.total), compare: Number(p.previousYear), href: `/expenses?from=${p.month}-01&to=${p.month}-31` })),
+    ...trend.points.map((p) => ({ label: p.label, value: Number(p.total), compare: Number(p.previousYear), href: p.href })),
     ...forecast.map((p) => ({ label: p.label, value: NaN, forecast: Number(p.forecast) })),
   ];
 
@@ -82,7 +82,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">
-          <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Dépenses mensuelles</h2><span className="text-xs text-muted">12 derniers mois · tirets = année précédente{forecast.length ? " · pointillés = prévision indicative" : ""}</span></div>
+          <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">{trend.unit === "day" ? "Dépenses par jour" : "Dépenses par mois"}</h2><span className="text-xs text-muted">{range.label} · tirets = année précédente{forecast.length ? " · pointillés = prévision indicative" : ""}</span></div>
           <AreaTrend data={trendData} currency={cur} height={250} />
         </Card>
         <Card className="p-5">

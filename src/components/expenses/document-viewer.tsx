@@ -42,9 +42,13 @@ export function DocumentViewer({ docs, initialIndex = 0 }: { docs: ViewerDoc[]; 
       </div>
       <div className="relative min-h-[360px] flex-1 overflow-auto bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:16px_16px]">
         {isPdf ? (
-          <object data={src("original")} type="application/pdf" className="size-full min-h-[70vh]" aria-label={d.filename}>
-            <div className="p-6 text-sm">Aperçu PDF indisponible. <a className="text-brand" href={`${src("original")}&download=1`}>Télécharger</a></div>
-          </object>
+          <div className="flex h-full min-h-[60vh] flex-col">
+            {/* iframe rather than <object>: Chrome and Safari display embedded PDFs more reliably this way */}
+            <iframe key={d.id} src={src("original")} title={d.filename} className="min-h-0 w-full flex-1 bg-white" />
+            <p className="border-t border-border bg-surface px-3 py-1.5 text-center text-xs text-muted">
+              PDF vide ? <a className="text-brand" href={src("original")} target="_blank" rel="noopener">Ouvrir dans un nouvel onglet</a> · <a className="text-brand" href={`${src("original")}&download=1`}>Télécharger</a>
+            </p>
+          </div>
         ) : isImage ? (
           compare ? (
             <div className="grid h-full grid-cols-2 gap-2 p-3">

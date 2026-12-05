@@ -225,8 +225,8 @@ export function ExpenseDetail({ e, categories, projects, costCenters, paymentMet
 
           <Card className="p-0">
             <Tabs defaultValue="history">
-              <div className="border-b border-border px-4 pt-3 pb-3"><TabsList><TabsTrigger value="history"><History className="mr-1 inline size-3.5" />Historique</TabsTrigger><TabsTrigger value="ai"><Bot className="mr-1 inline size-3.5" />Résultat de l'IA</TabsTrigger><TabsTrigger value="comments"><MessageSquare className="mr-1 inline size-3.5" />Commentaires{e.comments.length > 0 && ` (${e.comments.length})`}</TabsTrigger></TabsList></div>
-              <TabsContent value="history" className="p-4">
+              <div className="border-b border-border px-4 py-2.5"><TabsList><TabsTrigger value="history"><History className="mr-1 inline size-3.5" />Historique</TabsTrigger><TabsTrigger value="comments"><MessageSquare className="mr-1 inline size-3.5" />Commentaires{e.comments.length > 0 && ` (${e.comments.length})`}</TabsTrigger></TabsList></div>
+              <TabsContent value="history" className="max-h-72 overflow-y-auto overscroll-contain p-4">
                 <ol className="space-y-3">
                   {e.revisions.map((r) => (
                     <li key={r.id} className="flex gap-3 text-sm">
@@ -240,13 +240,7 @@ export function ExpenseDetail({ e, categories, projects, costCenters, paymentMet
                   {e.documents.flatMap((d) => d.events).slice(0, 10).map((ev, i) => <li key={`ev${i}`} className="flex gap-3 text-xs text-muted"><CircleDashed className="mt-0.5 size-4 shrink-0" />{ev.message ?? ev.type} · {relativeTime(ev.at)}</li>)}
                 </ol>
               </TabsContent>
-              <TabsContent value="ai" className="p-4">
-                {e.aiInitial ? (<>
-                  <p className="mb-2 text-xs text-muted">Extraction d'origine par {e.aiInitial.model ?? "l'IA"} · {relativeTime(e.aiInitial.at)}{e.aiInitial.confidence && ` · confiance estimée ${Math.round(Number(e.aiInitial.confidence) * 100)} %`}. Conservée telle quelle pour l'audit ; vos corrections sont enregistrées séparément.</p>
-                  <pre className="max-h-96 overflow-auto rounded-xl bg-surface-2 p-3 font-mono text-[11px] leading-relaxed">{JSON.stringify(e.aiInitial.json, null, 2)}</pre>
-                </>) : <p className="text-sm text-muted">Cette dépense a été saisie manuellement.</p>}
-              </TabsContent>
-              <TabsContent value="comments" className="p-4"><Comments expenseId={e.id} comments={e.comments} /></TabsContent>
+              <TabsContent value="comments" className="max-h-96 overflow-y-auto overscroll-contain p-4"><Comments expenseId={e.id} comments={e.comments} /></TabsContent>
             </Tabs>
           </Card>
         </div>

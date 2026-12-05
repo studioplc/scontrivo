@@ -4,7 +4,7 @@ import { requirePageContext } from "@/server/tenancy";
 import { db } from "@/server/db";
 import { resolveRange, previousRange } from "@/components/shell/period";
 import { parseFilters, expensesHref } from "@/server/analytics/filters";
-import { getKpis, getMonthlyTrend, getByCategory, getByCurrency, getTopSuppliers, getByProject, getByUser, getByField, getByPaymentMethod, getReimbursementTrend, forecastNext } from "@/server/analytics";
+import { getKpis, getPeriodTrend, forecastForTrend, getByCategory, getByCurrency, getTopSuppliers, getByProject, getByUser, getByField, getByPaymentMethod, getReimbursementTrend } from "@/server/analytics";
 import { getBudgets } from "@/server/analytics/budgets";
 import { scopeSql, s } from "@/server/analytics/sql";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,9 +33,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const cur = ctx.org.baseCurrency;
   const yoyRange = { from: new Date(Date.UTC(range.from.getUTCFullYear() - 1, range.from.getUTCMonth(), range.from.getUTCDate())), to: new Date(Date.UTC(range.to.getUTCFullYear() - 1, range.to.getUTCMonth(), range.to.getUTCDate())) };
 
-  const [kpis, trend, categories, currencies, suppliers, projects, users, countries, payments, reimb, budgets, options, yoy, subs, travelCats] = await Promise.all([
+  const [kpis, trendData0, categories, currencies, suppliers, projects, users, countries, payments, reimb, budgets, options, yoy, subs, travelCats] = await Promise.all([
     getKpis(ctx, range, f),
-    getMonthlyTrend(ctx, 12, f),
+    getPeriodTrend(ctx, range, f),
     getByCategory(ctx, range, f),
     getByCurrency(ctx, range, f),
     getTopSuppliers(ctx, range, 10, f),
@@ -80,9 +80,10 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   });
   const foreignBase = foreign.reduce((a, c) => a.plus(dec(c.base)), dec(0));
 
-  const forecast = forecastNext(trend, 3);
+  const trend = trendData0.points;
+  const forecast = forecastForTrend(trendData0, 3);
   const trendData = [
-    ...trend.map((t) => ({ label: t.label, value: Number(t.total), compare: Number(t.previousYear), href: expensesHref({ ...f, from: `${t.month}-01`, to: lastDay(t.month) }) })),
+    ...trend.map((t) => ({ label: t.label, value: Number(t.total), compare: Number(t.previousYear), href: expensesHref({ ...f, from: t.from, to: t.to }) })),
     ...forecast.map((p, i) => ({ label: p.label, value: undefined as unknown as number, forecast: Number(p.forecast), ...(i === 0 ? {} : {}) })),
   ];
   // Join the forecast line to the last actual point.
@@ -107,7 +108,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       <Card className="mt-4">
         <CardHeader>
           <div>
-            <CardTitle>Dépenses mensuelles · 12 derniers mois</CardTitle>
+            <CardTitle>{trendData0.unit === "day" ? "Dépenses par jour" : "Dépenses par mois"} · {range.label}</CardTitle>
             <p className="mt-0.5 text-xs text-subtle">Tirets gris : même mois l’an dernier · pointillés : prévision indicative (tendance + saisonnalité, pas une prédiction)</p>
           </div>
         </CardHeader>
@@ -151,7 +152,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <Card>
           <CardHeader><CardTitle>Comparaison annuelle</CardTitle></CardHeader>
           <CardContent>
-            <StackedMonthly data={trend.map((t) => ({ label: t.label, thisYear: Number(t.total), lastYear: Number(t.previousYear), href: expensesHref({ ...f, from: `${t.month}-01`, to: lastDay(t.month) }) }))} series={[{ key: "lastYear", name: "Année précédente", color: "var(--chart-8)" }, { key: "thisYear", name: "Année en cours", color: "var(--brand)" }]} currency={cur} />
+            <StackedMonthly data={trend.map((t) => ({ label: t.label, thisYear: Number(t.total), lastYear: Number(t.previousYear), href: expensesHref({ ...f, from: t.from, to: t.to }) }))} series={[{ key: "lastYear", name: "Année précédente", color: "var(--chart-8)" }, { key: "thisYear", name: "Année en cours", color: "var(--brand)" }]} currency={cur} />
           </CardContent>
         </Card>
         <Card>
@@ -254,11 +255,6 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       </div>
     </>
   );
-}
-
-function lastDay(month: string) {
-  const [y, m] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 }
 
 function Kpi({ label, value, sub, delta }: { label: string; value: string; sub?: string; delta?: number | null }) {

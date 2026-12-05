@@ -39,7 +39,7 @@ export function LogoMark({ className, tone = "brand" }: { className?: string; to
 /** "impekko●" (lowercase, Fredoka semibold — geometric and rounded; font loaded in src/app/layout.tsx as --font-wordmark), then the drawn emerald dot (stays visible on dark backgrounds). */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("font-[family-name:var(--font-wordmark)] inline-flex items-baseline text-[28px] leading-none tracking-[-0.01em]", className)} aria-label="Impekko">
+    <span className={cn("font-[family-name:var(--font-wordmark)] inline-flex items-baseline text-[34px] leading-none tracking-[-0.01em]", className)} aria-label="Impekko">
       <span className="font-semibold">impekko</span>
       <span aria-hidden className="ml-[0.08em] inline-block size-[0.26em] shrink-0 rounded-full" style={{ background: LOGO_DOT }} />
     </span>
