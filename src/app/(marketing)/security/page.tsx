@@ -1,10 +1,11 @@
 import { ShieldCheck } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
+import { JsonLd } from "@/components/marketing/json-ld";
 import { FinalCta } from "@/components/marketing/final-cta";
 import { supportEmail } from "@/components/marketing/footer";
 import { Container, PageHero } from "@/components/marketing/ui";
 import { marketingMetadata } from "@/marketing/metadata";
-import { getMarketingContext, type SearchParams } from "@/marketing/server";
+import { siteUrl, getMarketingContext, type SearchParams } from "@/marketing/server";
 
 export function generateMetadata({ searchParams }: { searchParams: SearchParams }) {
   return marketingMetadata("/security", "security", searchParams);
@@ -16,6 +17,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Sea
   const email = supportEmail();
   return (
     <MarketingShell ctx={ctx}>
+      <JsonLd ctx={ctx} base={siteUrl()} url={`${siteUrl()}/security`} name={ctx.t.meta.pages.security.title} />
       <PageHero eyebrow={s.eyebrow} title={s.title} body={s.subtitle} />
       <div className="py-16 sm:py-24">
         <Container className="max-w-[960px]">

@@ -25,7 +25,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   const h = (p: string) => localizedHref(p, ctx);
   return (
     <MarketingShell ctx={ctx}>
-      <JsonLd ctx={ctx} url={`${siteUrl()}/`} />
+      <JsonLd ctx={ctx} base={siteUrl()} url={`${siteUrl()}/`} faq />
       <Hero t={t} locale={locale} />
       <DemoSection t={t} locale={locale} />
       <HowItWorks t={t.how} demoHref="#demo" />

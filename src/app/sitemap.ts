@@ -2,10 +2,13 @@ import type { MetadataRoute } from "next";
 import { LOCALES, LOCALE_QUERY } from "@/marketing/locale";
 import { siteUrl } from "@/marketing/server";
 
-// APP_URL is a runtime variable (Docker .env): render on request, not at build time.
+// SITE_URL is a runtime variable (Docker .env): render on request, not at build time.
 export const dynamic = "force-dynamic";
 
-/** Public pages with hreflang alternates (?lang=en / ?lang=fr). Legal drafts are excluded until validated. */
+/** Last meaningful change of the public pages (bump when the copy or the prices change). */
+const UPDATED = new Date("2026-12-05T00:00:00Z");
+
+/** Public pages with hreflang alternates (?lang=en / ?lang=fr, x-default = auto-detected). Legal drafts are excluded until validated. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
   const pages: { path: string; priority: number }[] = [
@@ -14,10 +17,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/features", priority: 0.8 },
     { path: "/security", priority: 0.7 },
   ];
-  return pages.map(({ path, priority }) => ({
-    url: `${base}${path}`,
-    changeFrequency: "weekly",
-    priority,
-    alternates: { languages: Object.fromEntries(LOCALES.map((l) => [l, `${base}${path}?${LOCALE_QUERY}=${l}`])) },
-  }));
+  return pages.flatMap(({ path, priority }) => {
+    const languages = { ...Object.fromEntries(LOCALES.map((l) => [l, `${base}${path}?${LOCALE_QUERY}=${l}`])), "x-default": `${base}${path}` };
+    // one entry per language URL (those are the canonicals; the bare URL is only the x-default alternate)
+    return LOCALES.map((l) => ({ url: `${base}${path}?${LOCALE_QUERY}=${l}`, lastModified: UPDATED, changeFrequency: "weekly" as const, priority, alternates: { languages } }));
+  });
 }

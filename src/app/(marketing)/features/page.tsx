@@ -1,11 +1,12 @@
 import { BarChart3, Check, Copy, Cpu, FileText, Fingerprint, Globe, LockKeyhole, ScanText, Smartphone, Sparkles, Upload, UsersRound, Clock } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
+import { JsonLd } from "@/components/marketing/json-ld";
 import { FeatureBento } from "@/components/marketing/feature-bento";
 import { FinalCta } from "@/components/marketing/final-cta";
 import { Container, PageHero } from "@/components/marketing/ui";
 import { localizedHref } from "@/marketing/locale";
 import { marketingMetadata } from "@/marketing/metadata";
-import { getMarketingContext, type SearchParams } from "@/marketing/server";
+import { siteUrl, getMarketingContext, type SearchParams } from "@/marketing/server";
 
 const ICONS: Record<string, typeof ScanText> = {
   scan: ScanText, phone: Smartphone, upload: Upload, globe: Globe, copy: Copy, fingerprint: Fingerprint, ai: Cpu,
@@ -22,6 +23,7 @@ export default async function FeaturesPage({ searchParams }: { searchParams: Sea
   const f = t.featuresPage;
   return (
     <MarketingShell ctx={ctx}>
+      <JsonLd ctx={ctx} base={siteUrl()} url={`${siteUrl()}/features`} name={ctx.t.meta.pages.features.title} />
       <PageHero eyebrow={f.eyebrow} title={f.title} body={f.subtitle} />
       <div className="py-16 sm:py-24">
         <Container className="space-y-16">

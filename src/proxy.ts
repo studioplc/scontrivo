@@ -19,7 +19,7 @@ function withHtmlLang(req: NextRequest) {
 const PUBLIC = [
   "/login", "/signup", "/api/auth", "/offline", "/manifest.webmanifest", "/sw.js", "/icons", "/brand", "/api/health",
   // Public marketing site
-  "/pricing", "/features", "/security", "/legal", "/robots.txt", "/sitemap.xml", "/opengraph-image",
+  "/pricing", "/features", "/security", "/legal", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/llms.txt", "/llms-full.txt",
   // Payment-provider webhook: authenticated by its signature, not by a session cookie
   "/api/billing/webhook",
 ];
