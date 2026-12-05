@@ -1,6 +1,7 @@
 import { ArrowRight, Camera, ScanText, FolderCheck } from "lucide-react";
 import type { MarketingDictionary } from "@/marketing/types";
 import { btn, Container, SectionHeading } from "./ui";
+import { brand } from "./brand";
 
 const ICONS = [Camera, ScanText, FolderCheck];
 
@@ -23,7 +24,7 @@ export function HowItWorks({ t, demoHref }: { t: MarketingDictionary["how"]; dem
                   <span className="tabular text-[13px] font-semibold text-brand">0{i + 1}</span>
                 </div>
                 <h3 className="mt-5 text-[20px] font-semibold tracking-[-0.02em] text-fg">{s.title}</h3>
-                <p className="mt-2 text-[15.5px] leading-relaxed text-muted">{s.body}</p>
+                <p className="mt-2 text-[15.5px] leading-relaxed text-muted">{brand(s.body)}</p>
               </li>
             );
           })}

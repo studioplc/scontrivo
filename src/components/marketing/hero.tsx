@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { btn, Container, Eyebrow, Glow } from "./ui";
 import { HeroFilm, type FilmData } from "./hero-film";
 import "./marketing.css";
+import { brand } from "./brand";
 
 const delay = (s: number) => ({ "--sv-delay": `${s}s` }) as React.CSSProperties;
 
@@ -24,10 +25,10 @@ export function Hero({ t, locale, signupHref = "/signup" }: { t: MarketingDictio
             style={delay(0.05)}
           >
             {h.titleA}{" "}
-            <span className="bg-gradient-to-r from-[#B4ABFF] via-[#8C80FF] to-[#6EE7B7] bg-clip-text text-transparent">{h.titleB}</span>
+            <span className="bg-gradient-to-r from-[#B4ABFF] via-[#8C80FF] to-[#6EE7B7] bg-clip-text text-transparent">{brand(h.titleB)}</span>
           </h1>
           <p className="sv-reveal mt-6 max-w-lg text-pretty text-[18px] leading-relaxed text-white/75" style={delay(0.12)}>
-            {h.subtitle}
+            {brand(h.subtitle)}
           </p>
           <div className="sv-reveal mt-8 flex flex-col gap-3 sm:flex-row" style={delay(0.18)}>
             <a href={signupHref} className={cn(btn.primary, "min-h-12 px-6 text-base")}>

@@ -4,6 +4,7 @@ import { formatMoney, type Locale } from "@/marketing/locale";
 import type { MarketingDictionary } from "@/marketing/types";
 import { cn } from "@/lib/utils";
 import { btn, Container, DemoBadge, SectionHeading } from "./ui";
+import { brand } from "./brand";
 
 export function FeatureBento({ t, locale, featuresHref, showMoreLink = true }: { t: MarketingDictionary; locale: Locale; featuresHref: string; showMoreLink?: boolean }) {
   const b = t.bento;
@@ -62,10 +63,10 @@ function Card({ title, body, badge, className, children }: { title: string; body
       </div>
       <div className="p-6 pt-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-fg">{title}</h3>
+          <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-fg">{brand(title)}</h3>
           {badge && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-fg">{badge}</span>}
         </div>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{body}</p>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{brand(body)}</p>
       </div>
     </article>
   );

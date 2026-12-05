@@ -2,6 +2,7 @@ import { AtSign, Camera, Check, CloudUpload, Mail, Share2, TriangleAlert } from 
 import type { MarketingDictionary } from "@/marketing/types";
 import { cn } from "@/lib/utils";
 import { Container, DemoBadge, SectionHeading } from "./ui";
+import { brand } from "./brand";
 
 const ICONS = [AtSign, Camera, Share2, CloudUpload];
 
@@ -18,8 +19,8 @@ export function InboundSection({ t, demoBadge }: { t: MarketingDictionary["inbou
               return (
                 <li key={c.title} className="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-border">
                   <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand"><Icon className="size-5" aria-hidden /></span>
-                  <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-fg">{c.title}</h3>
-                  <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{c.body}</p>
+                  <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-fg">{brand(c.title)}</h3>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{brand(c.body)}</p>
                 </li>
               );
             })}
@@ -31,7 +32,7 @@ export function InboundSection({ t, demoBadge }: { t: MarketingDictionary["inbou
               <div className="flex items-center gap-3 border-b border-border pb-4">
                 <span className="grid size-9 place-items-center rounded-full bg-brand text-white"><Mail className="size-4" /></span>
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] font-semibold text-fg">{t.mail.from}</p>
+                  <p className="truncate text-[13px] font-semibold text-fg">{brand(t.mail.from)}</p>
                   <p className="truncate text-[12.5px] text-muted">{t.mail.subject}</p>
                 </div>
               </div>

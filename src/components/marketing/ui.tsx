@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { brand } from "./brand";
 
 /** Shared marketing styles. Electric (#6558F5) + white text = 4.9:1; Lavender on Midnight = 5.4:1. */
 export const focusDark = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
@@ -47,9 +48,9 @@ export function SectionHeading({
           dark ? "text-white" : "text-fg",
         )}
       >
-        {title}
+        {brand(title)}
       </h2>
-      {body && <p className={cn("mt-4 text-pretty text-[17px] leading-relaxed", dark ? "text-white/75" : "text-muted")}>{body}</p>}
+      {body && <p className={cn("mt-4 text-pretty text-[17px] leading-relaxed", dark ? "text-white/75" : "text-muted")}>{brand(body)}</p>}
     </div>
   );
 }

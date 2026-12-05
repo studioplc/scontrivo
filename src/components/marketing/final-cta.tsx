@@ -3,6 +3,7 @@ import { LogoMark } from "@/components/logo";
 import type { MarketingDictionary } from "@/marketing/types";
 import { cn } from "@/lib/utils";
 import { btn, Container, Glow } from "./ui";
+import { brand } from "./brand";
 
 export function FinalCta({ t, signupHref = "/signup" }: { t: MarketingDictionary["finalCta"]; signupHref?: string }) {
   return (
@@ -12,9 +13,9 @@ export function FinalCta({ t, signupHref = "/signup" }: { t: MarketingDictionary
           <Glow />
           <LogoMark className="mx-auto size-12" />
           <h2 id="final-cta-title" className="mx-auto mt-6 max-w-2xl text-balance text-[clamp(2rem,1.3rem+3vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-white">
-            {t.title}
+            {brand(t.title)}
           </h2>
-          <p className="mt-4 text-lg text-white/75">{t.body}</p>
+          <p className="mt-4 text-lg text-white/75">{brand(t.body)}</p>
           <a href={signupHref} className={cn(btn.primary, "mt-8 min-h-12 px-6 text-base")}>
             {t.cta} <ArrowRight className="size-4" aria-hidden />
           </a>

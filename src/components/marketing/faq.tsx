@@ -3,6 +3,7 @@ import { PLANS } from "@/lib/plans";
 import { fmt } from "@/marketing/locale";
 import type { MarketingDictionary } from "@/marketing/types";
 import { Container, SectionHeading } from "./ui";
+import { brand } from "./brand";
 
 /** Native <details> accordion: keyboard and screen-reader friendly without JavaScript. */
 export function FAQ({ t, id = "faq" }: { t: MarketingDictionary["faq"]; id?: string }) {
@@ -14,10 +15,10 @@ export function FAQ({ t, id = "faq" }: { t: MarketingDictionary["faq"]; id?: str
           {t.items.map((item) => (
             <details key={item.q} className="group">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-left text-[16.5px] font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)] [&::-webkit-details-marker]:hidden">
-                {item.q}
+                {brand(item.q)}
                 <Plus className="size-5 shrink-0 text-muted transition-transform duration-200 group-open:rotate-45" aria-hidden />
               </summary>
-              <p className="pb-5 pr-8 text-[15.5px] leading-relaxed text-muted">{fmt(item.a, { n: PLANS.free.scansPerMonth })}</p>
+              <p className="pb-5 pr-8 text-[15.5px] leading-relaxed text-muted">{brand(fmt(item.a, { n: PLANS.free.scansPerMonth }))}</p>
             </details>
           ))}
         </div>

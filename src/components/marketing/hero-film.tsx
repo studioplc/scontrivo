@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AtSign, Camera, Check, CloudUpload, FileText, Mail, Pause, Play, ShieldCheck, Sparkles, TriangleAlert, Utensils, Car, TrainFront, WifiOff } from "lucide-react";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { cn } from "@/lib/utils";
+import { brand } from "./brand";
 
 /** Every string the film shows, already formatted for the visitor's locale (prepared by the server in hero.tsx). */
 export type FilmData = {
@@ -85,7 +86,7 @@ export function HeroFilm({ f }: { f: FilmData }) {
                 <p className="absolute left-8 top-7 font-mono text-[12px] font-medium tracking-[0.18em] text-[#B4ABFF]">
                   {String(n + 1).padStart(2, "0")} <span className="text-white/30">/ 0{SCENES}</span>
                 </p>
-                <p className="hf-in absolute left-8 right-8 top-[50px] text-[27px] font-semibold leading-tight tracking-[-0.03em] text-white" style={d(0.15)}>{f.steps[n]}</p>
+                <p className="hf-in absolute left-8 right-8 top-[50px] text-[27px] font-semibold leading-tight tracking-[-0.03em] text-white" style={d(0.15)}>{brand(f.steps[n])}</p>
                 <Scene f={f} />
               </div>
             ))}
@@ -282,7 +283,7 @@ function SceneForward({ f }: SceneProps) {
           <span className="grid size-8 place-items-center rounded-full bg-[#111827] text-white"><Mail className="size-3.5" /></span>
           <div className="min-w-0 text-[11.5px] leading-snug">
             <p className="truncate font-semibold">{f.fwdFrom}</p>
-            <p className="truncate text-[#475569]"><AtSign className="mr-0.5 inline size-3" />{f.fwdTo}</p>
+            <p className="truncate text-[#475569]"><AtSign className="mr-0.5 inline size-3" />{brand(f.fwdTo)}</p>
           </div>
         </div>
         <p className="mt-3 text-[13px] font-semibold">{f.fwdSubject}</p>
@@ -326,7 +327,7 @@ function SceneSummary({ f }: SceneProps) {
       <div className="flex items-center gap-3 border-b border-[#e5e7eb] pb-3.5">
         <LogoMark className="size-9" />
         <div className="min-w-0">
-          <p className="truncate text-[13px] font-semibold">{m.from}</p>
+          <p className="truncate text-[13px] font-semibold">{brand(m.from)}</p>
           <p className="truncate text-[12px] text-[#475569]">{m.subject}</p>
         </div>
       </div>
@@ -385,7 +386,7 @@ function SceneDashboard({ f }: SceneProps) {
           <LogoMark className="size-14" />
           <Wordmark className="text-[56px]" />
         </div>
-        <p className="hf-in mt-4 text-[20px] font-medium tracking-[-0.02em] text-white/80" style={d(3.2)}>{f.tagline}</p>
+        <p className="hf-in mt-4 text-[20px] font-medium tracking-[-0.02em] text-white/80" style={d(3.2)}>{brand(f.tagline)}</p>
       </div>
     </>
   );
