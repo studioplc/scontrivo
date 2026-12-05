@@ -81,17 +81,17 @@ export function PublicHeader({ t, locale, links, signedIn }: { t: MarketingDicti
         <div className="ml-auto hidden items-center gap-2 lg:flex">
           <LanguageSwitcher locale={locale} label={t.language} />
           {signedIn ? (
-            <Link href="/dashboard" className={cn(btn.primary, "min-h-10 whitespace-nowrap px-4 text-[14px]")}>
+            <a href="/dashboard" className={cn(btn.primary, "min-h-10 whitespace-nowrap px-4 text-[14px]")}>
               {t.openApp}
-            </Link>
+            </a>
           ) : (
             <>
-              <Link href="/login" className={navLink}>
+              <a href="/login" className={navLink}>
                 {t.signIn}
-              </Link>
-              <Link href="/signup" className={cn(btn.primary, "min-h-10 whitespace-nowrap px-4 text-[14px]")}>
+              </a>
+              <a href="/signup" className={cn(btn.primary, "min-h-10 whitespace-nowrap px-4 text-[14px]")}>
                 {t.getStarted}
-              </Link>
+              </a>
             </>
           )}
         </div>
@@ -128,17 +128,17 @@ export function PublicHeader({ t, locale, links, signedIn }: { t: MarketingDicti
           </div>
           <div className="mt-4 grid gap-2">
             {signedIn ? (
-              <Link href="/dashboard" className={btn.primary} onClick={() => close()}>
+              <a href="/dashboard" className={btn.primary} onClick={() => close()}>
                 {t.openApp}
-              </Link>
+              </a>
             ) : (
               <>
-                <Link href="/signup" className={btn.primary} onClick={() => close()}>
+                <a href="/signup" className={btn.primary} onClick={() => close()}>
                   {t.getStarted}
-                </Link>
-                <Link href="/login" className={btn.ghostDark} onClick={() => close()}>
+                </a>
+                <a href="/login" className={btn.ghostDark} onClick={() => close()}>
                   {t.signIn}
-                </Link>
+                </a>
               </>
             )}
           </div>

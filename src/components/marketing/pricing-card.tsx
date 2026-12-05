@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { formatPrice, isPaidPlan, PLANS, yearlyMonthlyEquivalent, yearlySavingPct, type BillingInterval, type PlanId } from "@/lib/plans";
 import { fmt, formatNumber, formatStorage, type Locale } from "@/marketing/locale";
@@ -63,14 +62,14 @@ export function PricingCard({ id, interval, t, locale }: { id: PlanId; interval:
         )}
       </p>
 
-      <Link
+      <a
         href={planHref(id, interval)}
         className={cn("mt-5 w-full px-3 text-[14px]", highlighted ? btn.primary : btn.ghostLight)}
         aria-label={paid ? `${fmt(t.ctaPaid, { plan: plan.name })} — ${yearly ? t.yearly : t.monthly}` : undefined}
       >
         {paid ? fmt(t.ctaPaid, { plan: plan.name }) : t.ctaFree}
         <ArrowRight className="size-4" aria-hidden />
-      </Link>
+      </a>
 
       <ul className="mt-6 space-y-2.5 text-[14px]">
         {planBullets(id, t, locale).map((b) => (

@@ -1,7 +1,7 @@
 import "server-only";
 import type { Metadata } from "next";
 import { LOCALES, LOCALE_QUERY, INTL_LOCALE, type Locale } from "./locale";
-import { appUrl, getMarketingContext, type SearchParams } from "./server";
+import { siteUrl, getMarketingContext, type SearchParams } from "./server";
 import type { MarketingDictionary } from "./types";
 
 type PageKey = "home" | keyof MarketingDictionary["meta"]["pages"];
@@ -9,7 +9,7 @@ type PageKey = "home" | keyof MarketingDictionary["meta"]["pages"];
 /** Title, description, canonical and hreflang alternates for a public page. */
 export async function marketingMetadata(path: string, page: PageKey, searchParams: SearchParams): Promise<Metadata> {
   const { locale, t } = await getMarketingContext(searchParams);
-  const base = appUrl();
+  const base = siteUrl();
   const { title, description } = page === "home" ? t.meta : t.meta.pages[page];
   const url = (l: Locale) => `${base}${path}?${LOCALE_QUERY}=${l}`;
   return {

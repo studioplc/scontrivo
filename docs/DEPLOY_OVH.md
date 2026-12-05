@@ -158,3 +158,42 @@ Certificates renew automatically (Caddy). Keep `unattended-upgrades` on for OS s
 - **Development:** `docker-compose.dev.yml` (Postgres on 5433, Redis on 6380) + `pnpm dev` / `pnpm worker:dev`.
 - **Staging (recommended):** a second VPS or a second compose project (`docker compose -p smart-staging --env-file .env.staging up -d`) on a `staging.` subdomain, with its own database and secrets. Demo data may be seeded there.
 - **Production:** this guide.
+
+## Domains: www (site) and app (web app)
+
+One Next.js app serves two hosts. `src/proxy.ts` (`src/lib/hosts.ts`) keeps each page on its host with permanent (308) redirects:
+
+| Host | Serves | Variable |
+| --- | --- | --- |
+| `www.impekko.com` | `/`, `/pricing`, `/features`, `/security`, `/legal/*`, `robots.txt`, `sitemap.xml` | `SITE_URL=https://www.impekko.com` |
+| `app.impekko.com` | everything else (login, dashboard, API, webhooks); `/` → `/dashboard` | `APP_URL` and `BETTER_AUTH_URL=https://app.impekko.com` |
+| any other host (`impekko.com`, the former domain) | redirected to the canonical host, path and query kept | — |
+
+Brand, PWA and health files (`/icons`, `/brand`, `/manifest.webmanifest`, `/sw.js`, `/opengraph-image`, `/api/health`) answer on both.
+Without `SITE_URL` (local development) everything stays on `APP_URL`.
+
+Cut-over:
+1. DNS (OVH zone): `A` records for `impekko.com`, `www` and `app` → the VPS IPv4 (remove OVH's parking records, and AAAA if the VPS has no IPv6 there).
+2. Apache vhost `/etc/apache2/sites-available/impekko.com.conf` (Host header preserved — the app routes on it):
+   ```apache
+   <VirtualHost *:80>
+       ServerName www.impekko.com
+       ServerAlias impekko.com app.impekko.com
+       ProxyPreserveHost On
+       ProxyRequests Off
+       ProxyTimeout 120
+       RequestHeader set X-Forwarded-Proto expr=%{REQUEST_SCHEME}
+       ProxyPass / http://127.0.0.1:3100/
+       ProxyPassReverse / http://127.0.0.1:3100/
+       ErrorLog ${APACHE_LOG_DIR}/impekko-error.log
+       CustomLog ${APACHE_LOG_DIR}/impekko-access.log combined
+   </VirtualHost>
+   ```
+   `sudo a2ensite impekko.com && sudo apache2ctl configtest && sudo systemctl reload apache2`, then
+   `sudo certbot --apache -d www.impekko.com -d impekko.com -d app.impekko.com` (adds the 443 vhost and the HTTP→HTTPS redirect).
+   Keep the former domain's vhost: the app redirects its requests to `app.impekko.com`.
+3. `.env`: `APP_URL` / `BETTER_AUTH_URL=https://app.impekko.com`, `SITE_URL=https://www.impekko.com`, then `docker compose … up -d` (no rebuild needed: runtime variables).
+4. Outside: Google Cloud OAuth client → redirect URIs `https://app.impekko.com/api/auth/callback/google` and
+   `https://app.impekko.com/api/integrations/google-drive/callback`, authorized domain `impekko.com`; Stripe webhook →
+   `https://app.impekko.com/api/billing/webhook` (new signing secret in `.env`); sender `MAIL_FROM` on `impekko.com` with SPF/DKIM.
+Sessions are bound to the host: everyone signs in again once after the switch.

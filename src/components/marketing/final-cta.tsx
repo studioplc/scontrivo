@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { LogoMark } from "@/components/logo";
 import type { MarketingDictionary } from "@/marketing/types";
@@ -16,9 +15,9 @@ export function FinalCta({ t, signupHref = "/signup" }: { t: MarketingDictionary
             {t.title}
           </h2>
           <p className="mt-4 text-lg text-white/75">{t.body}</p>
-          <Link href={signupHref} className={cn(btn.primary, "mt-8 min-h-12 px-6 text-base")}>
+          <a href={signupHref} className={cn(btn.primary, "mt-8 min-h-12 px-6 text-base")}>
             {t.cta} <ArrowRight className="size-4" aria-hidden />
-          </Link>
+          </a>
         </div>
       </Container>
     </section>

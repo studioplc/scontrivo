@@ -1,7 +1,6 @@
 "use client";
 import { BASE_CODE, BASE_SYMBOL } from "@/marketing/demo-data";
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { ArrowRight, Car, Check, Fingerprint, FileText, Utensils, Sparkles, ShieldCheck } from "lucide-react";
 import { DEMO_EXAMPLES, toBase, type DemoExample, type DemoId } from "@/marketing/demo-data";
 import { fmt, formatAmount, formatDay, formatMoney, type Locale } from "@/marketing/locale";
@@ -117,9 +116,9 @@ export function ReceiptDemo({ t, common, locale, signupHref }: { t: MarketingDic
             </p>
 
             <div className="mt-6 lg:mt-auto lg:pt-6">
-              <Link href={signupHref} className={btn.primary}>
+              <a href={signupHref} className={btn.primary}>
                 {t.cta} <ArrowRight className="size-4" aria-hidden />
-              </Link>
+              </a>
             </div>
           </div>
         </div>

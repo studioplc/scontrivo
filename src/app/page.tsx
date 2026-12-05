@@ -12,7 +12,7 @@ import { FinalCta } from "@/components/marketing/final-cta";
 import { JsonLd } from "@/components/marketing/json-ld";
 import { localizedHref } from "@/marketing/locale";
 import { marketingMetadata } from "@/marketing/metadata";
-import { appUrl, getMarketingContext, type SearchParams } from "@/marketing/server";
+import { siteUrl, getMarketingContext, type SearchParams } from "@/marketing/server";
 
 export function generateMetadata({ searchParams }: { searchParams: SearchParams }) {
   return marketingMetadata("/", "home", searchParams);
@@ -25,7 +25,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   const h = (p: string) => localizedHref(p, ctx);
   return (
     <MarketingShell ctx={ctx}>
-      <JsonLd ctx={ctx} url={`${appUrl()}/`} />
+      <JsonLd ctx={ctx} url={`${siteUrl()}/`} />
       <Hero t={t} locale={locale} />
       <DemoSection t={t} locale={locale} />
       <HowItWorks t={t.how} demoHref="#demo" />

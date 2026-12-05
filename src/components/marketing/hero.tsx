@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight, Check, Sparkles, Utensils, Car, FileText, Printer, Search, LayoutGrid, Receipt, BarChart3, Settings } from "lucide-react";
 import { PLANS } from "@/lib/plans";
 import { DEMO_EXAMPLES } from "@/marketing/demo-data";
@@ -30,10 +29,10 @@ export function Hero({ t, locale, signupHref = "/signup" }: { t: MarketingDictio
             {h.subtitle}
           </p>
           <div className="sv-reveal mt-8 flex flex-col gap-3 sm:flex-row" style={delay(0.18)}>
-            <Link href={signupHref} className={cn(btn.primary, "min-h-12 px-6 text-base")}>
+            <a href={signupHref} className={cn(btn.primary, "min-h-12 px-6 text-base")}>
               {h.ctaPrimary}
               <ArrowRight className="size-4" aria-hidden />
-            </Link>
+            </a>
             <a href="#how-it-works" className={cn(btn.ghostDark, "min-h-12 px-6 text-base")}>
               {h.ctaSecondary}
             </a>

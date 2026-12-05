@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import { routeByHost } from "@/lib/hosts";
 
 // Optimistic check only (cookie presence). Real authorization happens server-side in every page/action/route.
 const PUBLIC = [
@@ -12,6 +13,9 @@ const PUBLIC = [
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  // www (marketing) vs app host: each page lives on one host only (no-op in local development).
+  const elsewhere = routeByHost(req.headers.get("x-forwarded-host") ?? req.headers.get("host"), pathname, search);
+  if (elsewhere) return NextResponse.redirect(elsewhere, 308);
   if (pathname === "/" || PUBLIC.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
   if (!getSessionCookie(req)) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
