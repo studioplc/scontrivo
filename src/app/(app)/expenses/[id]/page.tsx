@@ -64,7 +64,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
         tags: e.tags.map((t) => t.tag.name),
         lineItems: e.lineItems.map((l) => ({ id: l.id, description: l.description, quantity: l.quantity?.toString() ?? null, unitPrice: l.unitPrice?.toString() ?? null, amount: l.amount?.toString() ?? null })),
         reports: e.reportItems.map((r) => ({ id: r.report.id, number: r.report.number, title: r.report.title, status: r.report.status })),
-        documents: e.documents.map((d) => ({ id: d.id, isPrimary: d.isPrimary, filename: d.originalFilename, mimeType: d.mimeType, size: d.sizeBytes, sha256: d.sha256, source: d.source, createdAt: d.createdAt.toISOString(), hasOptimized: !!d.optimizedKey, pageCount: d.pageCount, events: d.events.map((ev) => ({ type: ev.type, message: ev.message, at: ev.createdAt.toISOString() })) })),
+        documents: e.documents.map((d) => ({ id: d.id, isPrimary: d.isPrimary, filename: d.originalFilename, mimeType: d.mimeType, size: d.sizeBytes, sha256: d.sha256, source: d.source, createdAt: d.createdAt.toISOString(), hasOptimized: !!d.optimizedKey, hasThumb: !!d.thumbnailKey, pageCount: d.pageCount, events: d.events.map((ev) => ({ type: ev.type, message: ev.message, at: ev.createdAt.toISOString() })) })),
         aiInitial: firstExtraction ? { model: firstExtraction.model, at: firstExtraction.createdAt.toISOString(), json: firstExtraction.rawJson, confidence: firstExtraction.overallConfidence?.toString() ?? null } : null,
         checks: ((lastExtraction?.checks as { id: string; ok: boolean; message: string; severity: string }[] | undefined) ?? []),
         warnings: lastExtraction?.warnings ?? [],

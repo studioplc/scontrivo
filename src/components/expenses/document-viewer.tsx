@@ -6,8 +6,8 @@ import { formatBytes, cn } from "@/lib/utils";
 
 export type ViewerDoc = { id: string; isPrimary: boolean; filename: string; mimeType: string; size: number; sha256: string; hasOptimized: boolean; pageCount: number };
 
-export function DocumentViewer({ docs }: { docs: ViewerDoc[] }) {
-  const [i, setI] = useState(0);
+export function DocumentViewer({ docs, initialIndex = 0 }: { docs: ViewerDoc[]; initialIndex?: number }) {
+  const [i, setI] = useState(initialIndex);
   const [zoom, setZoom] = useState(1);
   const [rot, setRot] = useState(0);
   const [compare, setCompare] = useState(false);

@@ -11,7 +11,8 @@ import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AnalysisBadge, ReimbursementBadge, ReportBadge } from "@/components/ui/status";
-import { DocumentViewer, type ViewerDoc } from "./document-viewer";
+import type { ViewerDoc } from "./document-viewer";
+import { ReceiptCard } from "./receipt-card";
 import { PM_SOURCE_LABELS, type PmSource } from "@/lib/payment-methods";
 import { ANALYSIS_LABELS, CONVERSION_MODE_LABELS, DOCUMENT_SOURCE_LABELS, FX_SOURCE_LABELS, PAYMENT_LABELS, REVISION_FIELD_LABELS } from "./labels";
 import { addComment, deleteExpense, previewExpenseDeletion, saveExpense, setTags, unvalidate, validateOne } from "@/server/expenses/actions";
@@ -31,7 +32,7 @@ type E = {
   isPersonal: boolean; isCompanyPaid: boolean; reimbursementStatus: ReimbursementStatus; reimbursedAmount: string; notes: string | null; manualOverrides: string[]; country: string | null; language: string | null; tags: string[];
   lineItems: { id: string; description: string; quantity: string | null; unitPrice: string | null; amount: string | null }[];
   reports: { id: string; number: number; title: string; status: ReportStatus }[];
-  documents: (ViewerDoc & { source: string; createdAt: string; events: { type: string; message: string | null; at: string }[] })[];
+  documents: (ViewerDoc & { source: string; hasThumb: boolean; createdAt: string; events: { type: string; message: string | null; at: string }[] })[];
   aiInitial: { model: string | null; at: string; json: unknown; confidence: string | null } | null;
   checks: { id: string; ok: boolean; message: string; severity: string }[]; warnings: string[];
   validationStatus: ValidationStatus; reviewIssues: ReviewIssue[] | null; decision: DecisionTrace | null;
@@ -52,7 +53,6 @@ export function ExpenseDetail({ e, categories, projects, costCenters, paymentMet
   const [pending, start] = useTransition();
   const initial = useMemo(() => ({ ...Object.fromEntries(EDITABLE.map((k) => [k, (e as unknown as Record<string, string | boolean | null>)[k]])), manualRate: null, bankDebitAmount: e.bankDebitAmount }) as Form, [e]);
   const [f, setF] = useState<Form>(initial);
-  const [mobileTab, setMobileTab] = useState<"receipt" | "details">("details");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const locked = e.status === "VALIDATED";
   const dirty = Object.keys(f).some((k) => (f as Record<string, unknown>)[k] !== (initial as Record<string, unknown>)[k]);
@@ -80,6 +80,15 @@ export function ExpenseDetail({ e, categories, projects, costCenters, paymentMet
   const aiField = (k: string) => !e.manualOverrides.includes(k) && e.aiInitial ? <Sparkles className="inline size-3 text-brand" aria-label="Rempli par l'IA" /> : e.manualOverrides.includes(k) ? <UserPen className="inline size-3 text-muted" aria-label="Modifié manuellement" /> : null;
   const lbl = (text: string, k?: string) => <span className="inline-flex items-center gap-1">{text}{k && aiField(k)}</span>;
 
+  const reimbursementCard = (className: string) => (
+    <Card className={cn("p-4", className)}>
+      <h2 className="mb-2.5 text-sm font-semibold">Remboursement</h2>
+      <div className="flex flex-wrap items-center gap-2 text-sm"><ReimbursementBadge status={e.reimbursementStatus} />{dec(e.reimbursedAmount).gt(0) && <span className="tabular text-muted">{formatMoney(e.reimbursedAmount, e.baseCurrency)} remboursés</span>}</div>
+      {e.reports.length > 0 ? <ul className="mt-3 space-y-1.5">{e.reports.map((r) => <li key={r.id}><Link href={`/reports/${r.id}`} className="flex items-center gap-2 text-sm hover:text-brand"><FileText className="size-4 shrink-0 text-muted" /><span className="min-w-0 truncate">RPT-{String(r.number).padStart(5, "0")} · {r.title}</span><ReportBadge status={r.status} /></Link></li>)}</ul>
+        : !e.isPersonal && !e.isCompanyPaid && <p className="mt-2 text-xs text-muted">Pas encore dans une note de frais. <Link href="/reports/new" className="text-brand">Créer une note de frais</Link></p>}
+    </Card>
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -91,16 +100,14 @@ export function ExpenseDetail({ e, categories, projects, costCenters, paymentMet
         <div className="text-right max-sm:order-last max-sm:w-full max-sm:pl-[52px] max-sm:text-left"><div className="text-2xl font-semibold tabular">{formatMoney(e.total, e.currency)}</div>{e.currency !== e.baseCurrency && <div className="text-xs text-muted tabular">≈ {formatMoney(e.baseAmount, e.baseCurrency)}</div>}</div>
       </div>
 
-      <div className="flex gap-1 rounded-lg bg-surface-2 p-1 lg:hidden">
-        {(["receipt", "details"] as const).map((t) => <button key={t} onClick={() => setMobileTab(t)} className={cn("flex-1 rounded-md py-1.5 text-sm font-medium", mobileTab === t ? "bg-surface shadow-card" : "text-muted")}>{t === "receipt" ? "Justificatif" : "Détails"}</button>)}
-      </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        {/* Side column (first on mobile): receipt thumbnail, documents, reimbursement */}
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:order-last">
+          <ReceiptCard docs={e.documents} action={canEdit ? <AddDocument expenseId={e.id} /> : undefined} />
+          {reimbursementCard("max-lg:hidden")}
+        </aside>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-        <div className={cn("min-w-0 lg:sticky lg:top-20 lg:h-[calc(100dvh-7rem)]", mobileTab !== "receipt" && "max-lg:hidden")}>
-          <DocumentViewer docs={e.documents} />
-        </div>
-
-        <div className={cn("min-w-0 space-y-4", mobileTab !== "details" && "max-lg:hidden")}>
+        <div className="min-w-0 space-y-4">
           {/* actions */}
           {canEdit && (
             <div className="flex flex-wrap gap-2">
@@ -134,17 +141,18 @@ export function ExpenseDetail({ e, categories, projects, costCenters, paymentMet
           )}
 
           <Card className="p-5">
-            <fieldset disabled={!canEdit} className="grid gap-4 sm:grid-cols-2">
+            <h2 className="mb-4 text-sm font-semibold">Informations</h2>
+            <fieldset disabled={!canEdit} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <div className="sm:col-span-2"><Field label={lbl("Fournisseur", "merchantName")}><Input value={(f.merchantName as string) ?? ""} onChange={(ev) => set("merchantName")(ev.target.value)} />{e.merchantId && <Link href={`/suppliers/${e.merchantId}`} className="mt-1 inline-block text-xs text-brand">Voir le fournisseur</Link>}</Field></div>
               <Field label={lbl("Date", "transactionDate")}><Input type="date" value={f.transactionDate as string} disabled={locked} onChange={(ev) => set("transactionDate")(ev.target.value)} /></Field>
               <Field label={lbl("N° de facture / de reçu", "invoiceNumber")}><Input value={(f.invoiceNumber as string) ?? e.receiptNumber ?? ""} onChange={(ev) => set("invoiceNumber")(ev.target.value)} /></Field>
-              <Field label={lbl("Description", "description")} className="sm:col-span-2"><Input value={(f.description as string) ?? ""} onChange={(ev) => set("description")(ev.target.value)} /></Field>
+              <Field label={lbl("Description", "description")} className="sm:col-span-2 xl:col-span-4"><Input value={(f.description as string) ?? ""} onChange={(ev) => set("description")(ev.target.value)} /></Field>
             </fieldset>
           </Card>
 
           <Card className="p-5">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">Montants {locked && <Badge tone="success"><Lock className="size-3" />Figés à la validation</Badge>}</h2>
-            <fieldset disabled={!canEdit || locked} className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <fieldset disabled={!canEdit || locked} className="grid grid-cols-2 gap-4 sm:grid-cols-3 2xl:grid-cols-6">
               <Field label={lbl("Devise", "currency")}><NativeSelect value={f.currency as string} onChange={(ev) => set("currency")(ev.target.value)}>{CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}{!CURRENCIES.some((c) => c.code === f.currency) && <option>{f.currency as string}</option>}</NativeSelect></Field>
               <Field label={lbl("Total", "total")}><Input inputMode="decimal" className="tabular font-semibold" value={f.total as string} onChange={(ev) => set("total")(ev.target.value)} /></Field>
               <Field label="Sous-total"><Input inputMode="decimal" className="tabular" value={(f.subtotal as string) ?? ""} onChange={(ev) => set("subtotal")(ev.target.value)} /></Field>
@@ -213,17 +221,7 @@ export function ExpenseDetail({ e, categories, projects, costCenters, paymentMet
             </fieldset>
           </Card>
 
-          <Card className="p-5">
-            <h2 className="mb-3 text-sm font-semibold">Remboursement</h2>
-            <div className="flex flex-wrap items-center gap-3 text-sm"><ReimbursementBadge status={e.reimbursementStatus} />{dec(e.reimbursedAmount).gt(0) && <span className="tabular text-muted">{formatMoney(e.reimbursedAmount, e.baseCurrency)} remboursés</span>}</div>
-            {e.reports.length > 0 ? <ul className="mt-3 space-y-1.5">{e.reports.map((r) => <li key={r.id}><Link href={`/reports/${r.id}`} className="flex items-center gap-2 text-sm hover:text-brand"><FileText className="size-4 text-muted" />RPT-{String(r.number).padStart(5, "0")} · {r.title}<ReportBadge status={r.status} /></Link></li>)}</ul>
-              : !e.isPersonal && !e.isCompanyPaid && <p className="mt-2 text-xs text-muted">Pas encore dans une note de frais. <Link href="/reports/new" className="text-brand">Créer une note de frais</Link></p>}
-          </Card>
-
-          <Card className="p-5">
-            <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Documents</h2>{canEdit && <AddDocument expenseId={e.id} />}</div>
-            <ul className="space-y-2">{e.documents.map((d) => <li key={d.id} className="flex items-center gap-3 text-sm"><Paperclip className="size-4 text-muted" /><a href={`/api/documents/${d.id}/file?variant=original`} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate hover:text-brand">{d.filename}</a>{d.isPrimary && <Badge>Principal</Badge>}<span className="text-xs text-muted">{DOCUMENT_SOURCE_LABELS[d.source] ?? d.source.toLowerCase()}</span></li>)}</ul>
-          </Card>
+          {reimbursementCard("lg:hidden")}
 
           <Card className="p-0">
             <Tabs defaultValue="history">
