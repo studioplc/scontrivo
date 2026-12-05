@@ -27,6 +27,9 @@ const SHARED = ["/_next", "/icons", "/brand", "/favicon.png", "/favicon.ico", "/
 
 const matches = (pathname: string, list: string[]) => list.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
+/** Page of the public marketing site (home, pricing, features, security, legal, SEO files). */
+export const isMarketingPath = (pathname: string) => pathname === "/" || matches(pathname, MARKETING);
+
 /**
  * Where a request belongs when the two hosts are split. Returns the absolute URL to redirect to, or null to serve it here.
  * `host` is the public host the browser used (x-forwarded-host / host header).
@@ -37,7 +40,7 @@ export function routeByHost(host: string | null, pathname: string, search: strin
   const h = host.toLowerCase();
   const siteHost = new URL(site).host, appHost = new URL(app).host;
   if (matches(pathname, SHARED)) return null;
-  const marketing = pathname === "/" || matches(pathname, MARKETING);
+  const marketing = isMarketingPath(pathname);
 
   if (h === appHost) {
     if (pathname === "/") return `${app}/dashboard`; // the app's home is the dashboard (→ /login when signed out)

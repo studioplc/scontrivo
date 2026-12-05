@@ -59,3 +59,17 @@ describe("proxy with split hosts", () => {
     delete process.env.APP_URL;
   });
 });
+
+describe("<html lang> header set by the proxy", () => {
+  it("follows the marketing locale (query > cookie > Accept-Language) and stays French in the app", async () => {
+    const { NextRequest } = await import("next/server");
+    const { proxy } = await import("@/proxy");
+    const lang = (url: string, headers: Record<string, string> = {}) =>
+      proxy(new NextRequest(url, { headers })).headers.get("x-middleware-request-x-html-lang");
+    expect(lang("http://localhost:3000/", { "accept-language": "en-US,en;q=0.9" })).toBe("en");
+    expect(lang("http://localhost:3000/pricing", { "accept-language": "fr-FR,fr;q=0.9" })).toBe("fr");
+    expect(lang("http://localhost:3000/?lang=fr", { "accept-language": "en" })).toBe("fr");
+    expect(lang("http://localhost:3000/features", { cookie: "sv_lang=en", "accept-language": "fr" })).toBe("en");
+    expect(lang("http://localhost:3000/login", { "accept-language": "en", "x-html-lang": "en" })).toBe("fr");
+  });
+});
