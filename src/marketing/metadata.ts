@@ -1,6 +1,6 @@
 import "server-only";
 import type { Metadata } from "next";
-import { LOCALES, LOCALE_QUERY, INTL_LOCALE, type Locale } from "./locale";
+import { HTML_LANG, LOCALES, LOCALE_QUERY, INTL_LOCALE, type Locale } from "./locale";
 import { siteUrl, getMarketingContext, type SearchParams } from "./server";
 import type { MarketingDictionary } from "./types";
 
@@ -10,6 +10,10 @@ type PageKey = "home" | keyof MarketingDictionary["meta"]["pages"];
 const KEYWORDS: Record<Locale, string[]> = {
   en: ["receipt scanner", "AI receipt scanner", "expense management", "expense tracker", "expense report app", "invoice OCR", "receipt OCR", "multi-currency expenses", "small business expenses", "freelancer expenses"],
   fr: ["scanner de reçus", "scan de tickets de caisse", "gestion des dépenses", "notes de frais", "application notes de frais", "OCR factures", "dépenses multi-devises", "dépenses indépendant", "comptabilité petite entreprise"],
+  es: ["escáner de recibos", "escanear tickets", "gestión de gastos", "app de gastos", "informes de gastos", "OCR de facturas", "gastos en varias divisas", "gastos autónomos", "gastos pymes"],
+  de: ["Belegscanner", "Quittungen scannen", "Ausgabenverwaltung", "Spesenabrechnung App", "Reisekostenabrechnung", "Rechnungen OCR", "Ausgaben mehrere Währungen", "Ausgaben Freiberufler", "Ausgaben Kleinunternehmen"],
+  it: ["scanner di scontrini", "scansione ricevute", "gestione spese", "app note spese", "note spese", "OCR fatture", "spese multivaluta", "spese freelance", "spese piccole imprese"],
+  pt: ["scanner de recibos", "digitalizar notas fiscais", "gestão de despesas", "app de despesas", "relatório de despesas", "OCR de notas fiscais", "despesas em várias moedas", "despesas freelancer", "despesas pequenas empresas"],
 };
 
 /** Title, description, canonical and hreflang alternates for a public page. */
@@ -24,7 +28,7 @@ export async function marketingMetadata(path: string, page: PageKey, searchParam
     description,
     alternates: {
       canonical: url(locale),
-      languages: { ...Object.fromEntries(LOCALES.map((l) => [l, url(l)])), "x-default": `${base}${path}` },
+      languages: { ...Object.fromEntries(LOCALES.map((l) => [HTML_LANG[l], url(l)])), "x-default": `${base}${path}` },
     },
     applicationName: "Impekko",
     category: "finance",

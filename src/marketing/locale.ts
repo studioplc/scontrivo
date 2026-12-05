@@ -1,19 +1,23 @@
 /**
  * Public-site locales. The in-app UI stays French; only the marketing pages are localised.
- * To add Traditional Chinese later: add "zh-Hant" to LOCALES, fill HTML_LANG / INTL_LOCALE / LOCALE_LABEL,
+ * To add a language (e.g. "zh-Hant"): add it to LOCALES, fill HTML_LANG / INTL_LOCALE / LOCALE_LABEL,
  * and create src/marketing/dictionaries/zh-Hant.ts typed as MarketingDictionary.
  */
-export const LOCALES = ["en", "fr"] as const;
+export const LOCALES = ["en", "fr", "es", "de", "it", "pt"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 export const LOCALE_COOKIE = "sv_lang";
 export const LOCALE_QUERY = "lang";
 
-export const HTML_LANG: Record<Locale, string> = { en: "en", fr: "fr" };
-export const INTL_LOCALE: Record<Locale, string> = { en: "en-US", fr: "fr-FR" };
+export const HTML_LANG: Record<Locale, string> = { en: "en", fr: "fr", es: "es", de: "de", it: "it", pt: "pt-BR" };
+export const INTL_LOCALE: Record<Locale, string> = { en: "en-US", fr: "fr-FR", es: "es-ES", de: "de-DE", it: "it-IT", pt: "pt-BR" };
 export const LOCALE_LABEL: Record<Locale, { short: string; name: string }> = {
   en: { short: "EN", name: "English" },
   fr: { short: "FR", name: "Français" },
+  es: { short: "ES", name: "Español" },
+  de: { short: "DE", name: "Deutsch" },
+  it: { short: "IT", name: "Italiano" },
+  pt: { short: "PT", name: "Português" },
 };
 
 export function isLocale(v: unknown): v is Locale {

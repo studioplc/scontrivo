@@ -3,6 +3,7 @@ import { Fredoka, Geist, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { Providers } from "@/components/providers";
 import { BRAND } from "@/lib/brand";
+import { HTML_LANG } from "@/marketing/locale";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -32,7 +33,8 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Set by src/proxy.ts: the visitor's locale on marketing pages, "fr" in the app.
-  const lang = (await headers()).get("x-html-lang") === "en" ? "en" : "fr";
+  const fromProxy = (await headers()).get("x-html-lang");
+  const lang = fromProxy && (Object.values(HTML_LANG) as string[]).includes(fromProxy) ? fromProxy : "fr";
   return (
     <html lang={lang} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${wordmark.variable} h-full antialiased`}>
       <body className="min-h-full">

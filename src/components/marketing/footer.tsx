@@ -57,7 +57,7 @@ export function Footer({ ctx }: { ctx: MarketingContext }) {
             <p className="mt-4 max-w-xs text-[15px] text-white/70">{f.tagline}</p>
             <div className="mt-6 flex items-center gap-3">
               <span className="text-[13px] text-white/70">{f.language}</span>
-              <LanguageSwitcher locale={locale} label={f.language} />
+              <LanguageSwitcher locale={locale} label={f.language} up />
             </div>
           </div>
           {cols.map((c) => (

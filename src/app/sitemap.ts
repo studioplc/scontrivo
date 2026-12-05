@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { LOCALES, LOCALE_QUERY } from "@/marketing/locale";
+import { HTML_LANG, LOCALES, LOCALE_QUERY } from "@/marketing/locale";
 import { siteUrl } from "@/marketing/server";
 
 // SITE_URL is a runtime variable (Docker .env): render on request, not at build time.
@@ -18,7 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/security", priority: 0.7 },
   ];
   return pages.flatMap(({ path, priority }) => {
-    const languages = { ...Object.fromEntries(LOCALES.map((l) => [l, `${base}${path}?${LOCALE_QUERY}=${l}`])), "x-default": `${base}${path}` };
+    const languages = { ...Object.fromEntries(LOCALES.map((l) => [HTML_LANG[l], `${base}${path}?${LOCALE_QUERY}=${l}`])), "x-default": `${base}${path}` };
     // one entry per language URL (those are the canonicals; the bare URL is only the x-default alternate)
     return LOCALES.map((l) => ({ url: `${base}${path}?${LOCALE_QUERY}=${l}`, lastModified: UPDATED, changeFrequency: "weekly" as const, priority, alternates: { languages } }));
   });
