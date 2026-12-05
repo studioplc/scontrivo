@@ -26,6 +26,15 @@ async function orgForCustomer(customerId: string | null, metadataOrgId?: string 
   return c?.organizationId ?? null;
 }
 
+/**
+ * The Stripe account is shared with another app (monsieur4x): every event of the account reaches this webhook.
+ * An object is ours only if its customer was created by Impekko (linked in BillingCustomer) or its metadata names
+ * an existing organisation. Checked from the payload, before any Stripe API call; other objects are acknowledged and ignored.
+ */
+async function ownOrg(customer: unknown, metadataOrgId?: string | null) {
+  return orgForCustomer(idOf(customer as string | { id: string } | null), metadataOrgId);
+}
+
 export async function linkCustomer(orgId: string, customerId: string) {
   await db.billingCustomer.upsert({ where: { organizationId: orgId }, create: { organizationId: orgId, providerCustomerId: customerId }, update: { providerCustomerId: customerId } });
 }
@@ -120,9 +129,10 @@ export async function handleStripeEvent(event: Stripe.Event) {
     case "checkout.session.completed": {
       const s = event.data.object;
       if (s.mode !== "subscription") return;
-      const orgId = s.client_reference_id ?? s.metadata?.orgId ?? null;
       const customerId = idOf(s.customer as string | { id: string } | null);
-      if (orgId && customerId) await linkCustomer(orgId, customerId);
+      const orgId = await ownOrg(customerId, s.client_reference_id ?? s.metadata?.orgId);
+      if (!orgId) return; // not an Impekko checkout (shared Stripe account)
+      if (customerId) await linkCustomer(orgId, customerId);
       const subId = idOf(s.subscription as string | { id: string } | null);
       if (subId) await syncSubscription(subId, { eventAt, checkoutSessionId: s.id, orgIdHint: orgId });
       return;
@@ -132,14 +142,18 @@ export async function handleStripeEvent(event: Stripe.Event) {
     case "customer.subscription.deleted":
     case "customer.subscription.paused":
     case "customer.subscription.resumed": {
-      await syncSubscription(event.data.object.id, { eventAt });
+      const sub = event.data.object;
+      if (!(await ownOrg(sub.customer, sub.metadata?.orgId))) return;
+      await syncSubscription(sub.id, { eventAt });
       return;
     }
     case "subscription_schedule.updated":
     case "subscription_schedule.released":
     case "subscription_schedule.completed":
     case "subscription_schedule.canceled": {
-      const subId = idOf(event.data.object.subscription as string | { id: string } | null);
+      const sched = event.data.object;
+      if (!(await ownOrg(sched.customer, sched.metadata?.orgId))) return;
+      const subId = idOf(sched.subscription as string | { id: string } | null);
       if (subId) await syncSubscription(subId, { eventAt });
       return;
     }
@@ -147,8 +161,10 @@ export async function handleStripeEvent(event: Stripe.Event) {
     case "invoice.payment_failed":
     case "invoice.finalized":
     case "invoice.voided": {
+      const payload = event.data.object;
+      if (!(await ownOrg(payload.customer, payload.parent?.subscription_details?.metadata?.orgId))) return;
       // Re-fetch: the payload may be stale when events arrive out of order.
-      const inv = await stripe().invoices.retrieve(event.data.object.id!);
+      const inv = await stripe().invoices.retrieve(payload.id!);
       const r = await syncInvoice(inv);
       if (r?.subId) await syncSubscription(r.subId, { eventAt });
       if (r && event.type === "invoice.payment_failed")

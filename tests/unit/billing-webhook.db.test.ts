@@ -21,8 +21,9 @@ beforeAll(async () => {
     console.warn("[webhook test] skipped:", (e as Error).message);
   }
 }, 20_000);
+const foreignIds = [`${eventId}_m4x_checkout`, `${eventId}_m4x_sub`, `${eventId}_m4x_invoice`];
 afterAll(async () => {
-  if (ok) await db.billingWebhookEvent.deleteMany({ where: { id: eventId } });
+  if (ok) await db.billingWebhookEvent.deleteMany({ where: { id: { in: [eventId, ...foreignIds] } } });
   if (db) await db.$disconnect();
 });
 
@@ -48,5 +49,22 @@ describe("POST /api/billing/webhook", () => {
     const row = await db.billingWebhookEvent.findUniqueOrThrow({ where: { id: eventId } });
     expect(row.processedAt).not.toBeNull();
     expect(row.attempts).toBe(2);
+  });
+
+  it("ignores another app's objects on the shared Stripe account (no crash, no Stripe call, no row)", async (t) => {
+    if (!ok) return t.skip();
+    const now = Math.floor(Date.now() / 1000);
+    const events = [
+      { id: foreignIds[0], type: "checkout.session.completed", object: { id: "cs_m4x", object: "checkout.session", mode: "subscription", client_reference_id: "m4x-user-42", customer: "cus_m4x_unknown", subscription: "sub_m4x", metadata: {} } },
+      { id: foreignIds[1], type: "customer.subscription.updated", object: { id: "sub_m4x", object: "subscription", customer: "cus_m4x_unknown", metadata: { userId: "42" } } },
+      { id: foreignIds[2], type: "invoice.paid", object: { id: "in_m4x", object: "invoice", customer: "cus_m4x_unknown", parent: null } },
+    ];
+    for (const e of events) {
+      const body = JSON.stringify({ id: e.id, object: "event", type: e.type, created: now, data: { object: e.object } });
+      const sig = Stripe.webhooks.generateTestHeaderString({ payload: body, secret: process.env.STRIPE_WEBHOOK_SECRET! });
+      const res = await POST(req(sig, body)); // a Stripe API call would fail with the dummy key → 500
+      expect(res.status, e.type).toBe(200);
+    }
+    expect(await db.billingCustomer.count({ where: { providerCustomerId: "cus_m4x_unknown" } })).toBe(0);
   });
 });
