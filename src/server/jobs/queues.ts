@@ -32,6 +32,13 @@ export async function enqueueExtraction(orgId: string, documentId: string, opts?
   return job;
 }
 
+/** A receipt forwarded by e-mail (Brevo inbound). Idempotent per message: Brevo retries never import twice. */
+export async function enqueueInboundEmail(data: { id: string } & Record<string, unknown>) {
+  const { createHash } = await import("node:crypto");
+  const jobId = `inbound-${createHash("sha256").update(data.id).digest("hex").slice(0, 32)}`;
+  await queue(QUEUE.maintenance).add("inbound-email", data, { jobId, attempts: 3, backoff: { type: "exponential", delay: 30_000 } });
+}
+
 /** PDF thumbnail (page 1), rendered by the worker after import. Idempotent per document. */
 export async function enqueuePdfPreview(documentId: string) {
   await queue(QUEUE.maintenance).add("pdf-preview", { documentId }, { jobId: `pdf-preview-${documentId}`, attempts: 2, backoff: { type: "fixed", delay: 10_000 } });

@@ -14,6 +14,7 @@ import { COUNTRY_CODES, TIMEZONE_SET } from "@/lib/geo";
 import { LOCALES } from "@/i18n";
 import { ROLE_LABELS } from "@/server/permissions";
 import type { Role } from "@/generated/prisma/enums";
+import { emailContent, mailEnabled, sendMail } from "@/server/mail";
 
 const currency = z.string().length(3).refine((c) => CURRENCY_CODES.has(c), "Devise non prise en charge");
 const optStr = (max = 200) => z.string().trim().max(max).transform((v) => (v === "" ? null : v)).nullable().optional();
@@ -356,7 +357,19 @@ export async function inviteUser(input: { email: string; role: string }) {
     await audit({ orgId: ctx.orgId, userId: ctx.userId, action: "user.invited", metadata: { email: v.email, role: v.role } });
     revalidatePath("/settings/users");
     const base = process.env.APP_URL ?? "http://localhost:3000";
-    return { link: `${base}/invite/${token}` };
+    const link = `${base}/invite/${token}`;
+    let emailed = false;
+    if (mailEnabled()) {
+      const org = await db.organization.findUnique({ where: { id: ctx.orgId }, select: { name: true } });
+      const { html, text } = emailContent({
+        title: `Invitation à rejoindre ${org?.name ?? "un espace"} sur Impekko`,
+        paragraphs: [`${ctx.user.name || ctx.user.email} vous invite à rejoindre l’espace « ${org?.name ?? ""} » sur Impekko, l’application de gestion des notes de frais.`, "L’invitation est valable 7 jours."],
+        button: { label: "Accepter l’invitation", url: link },
+        footnote: "Vous ne connaissez pas l’expéditeur ? Ignorez simplement cet e-mail.",
+      });
+      emailed = await sendMail({ to: v.email, replyTo: ctx.user.email, subject: `Invitation Impekko — ${org?.name ?? ""}`, html, text }).then(() => true, (e) => { console.error("[mail] invitation", (e as Error).message); return false; });
+    }
+    return { link, emailed };
   });
 }
 

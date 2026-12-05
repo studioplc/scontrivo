@@ -8,6 +8,7 @@ import { loadExportExpenses } from "../exports/rows";
 import { toXlsx } from "../exports/formats";
 import { DEFAULT_COLUMNS } from "../exports/columns";
 import { dec } from "@/lib/money";
+import { mailEnabled, MailNotConfiguredError, sendMail } from "../mail";
 
 const fmt = (v: { toString(): string }, c: string) => `${frAmount(v, c)} ${c}`;
 
@@ -59,14 +60,11 @@ export async function reportXlsx(ctx: Ctx, reportId: string) {
 
 /** Explicit user action only. */
 export async function emailReport(ctx: Ctx, reportId: string, to: string, message?: string | null) {
-  if (!process.env.SMTP_URL) throw new HttpError(400, "L’envoi d’e-mails n’est pas configuré sur ce serveur (SMTP_URL)");
+  if (!mailEnabled()) throw new HttpError(400, new MailNotConfiguredError().message);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new HttpError(400, "Adresse e-mail invalide");
   const { buffer, filename, report } = await reportPdf(ctx, reportId, true);
   if (buffer.length > 20 * 1024 * 1024) throw new HttpError(400, "Le PDF est trop volumineux pour être envoyé par e-mail (plus de 20 Mo). Téléchargez-le plutôt.");
-  const nodemailer = await import("nodemailer");
-  const transport = nodemailer.createTransport(process.env.SMTP_URL);
-  await transport.sendMail({
-    from: process.env.MAIL_FROM ?? "Impekko <no-reply@localhost>",
+  await sendMail({
     to,
     replyTo: ctx.user.email,
     subject: `Note de frais ${reportRef(report.number)} — ${report.title}`,

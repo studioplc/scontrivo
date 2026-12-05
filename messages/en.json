@@ -14,6 +14,7 @@
     "categories": { "title": "Categories & rules", "description": "Categories, automatic rules, projects, tags and payment methods." },
     "users": { "title": "Users & permissions", "description": "Invite teammates and manage roles." },
     "storage": { "title": "Storage & export", "description": "Disk usage and full data export." },
+    "emailForward": { "title": "Receipts by e-mail", "description": "Forward your invoices to your personal Impekko address." },
     "googleDrive": { "title": "Google Drive", "description": "Automatic copy of your receipts and data to your Drive." },
     "system": { "title": "System health", "description": "Server, database, queues and providers." },
     "billing": { "title": "Billing", "description": "Plan, usage, invoices and payment method." }

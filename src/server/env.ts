@@ -23,6 +23,11 @@ const schema = z.object({
   CLAMAV_PORT: z.coerce.number().default(3310),
   SMTP_URL: z.string().optional(),
   MAIL_FROM: z.string().default("Impekko <no-reply@localhost>"),
+  MAIL_REPLY_TO: z.string().optional(), // e.g. support@impekko.com
+  // Receipts forwarded by e-mail (Brevo inbound parsing). All three are needed to turn the feature on.
+  INBOUND_EMAIL_DOMAIN: z.string().optional(), // e.g. recus.impekko.com (MX → Brevo inbound)
+  INBOUND_WEBHOOK_SECRET: z.string().min(24).optional(), // in the webhook URL (?key=) or as a Bearer token
+  BREVO_API_KEY: z.string().optional(), // downloads the attachments of inbound e-mails; never sent to the browser
   ALLOW_SIGNUP: z.enum(["true", "false"]).default("true"),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),

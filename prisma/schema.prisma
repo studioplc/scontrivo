@@ -186,6 +186,8 @@ model OrganizationMember {
   /** Used for new expenses when the receipt says nothing about how it was paid. */
   defaultPaymentMethodId String?
   defaultPaymentMethod   PaymentMethod? @relation("DefaultPaymentMethod", fields: [defaultPaymentMethodId], references: [id], onDelete: SetNull)
+  /** Personal "forward your receipts" address: <inboundToken>@<INBOUND_EMAIL_DOMAIN>. Random, regenerable; null until first shown. */
+  inboundToken   String?      @unique
   createdAt      DateTime     @default(now())
 
   @@unique([organizationId, userId])

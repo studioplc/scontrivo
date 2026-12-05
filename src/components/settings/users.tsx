@@ -18,6 +18,7 @@ export function UsersManager({ members, invites, roles, canAssignOwner }: { memb
   const { pending, run } = useActionRunner();
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState<string | null>(null);
+  const [emailed, setEmailed] = useState(false);
   const roleOptions = Object.entries(roles).filter(([r]) => canAssignOwner || r !== "OWNER");
   return (
     <div className="space-y-6">
@@ -83,6 +84,7 @@ export function UsersManager({ members, invites, roles, canAssignOwner }: { memb
           {link ? (
             <div className="space-y-3">
               <div className="flex gap-2"><Input readOnly value={link} className="font-mono text-xs" onFocus={(e) => e.target.select()} /><Button variant="secondary" onClick={() => { navigator.clipboard.writeText(link); toast.success("Lien copié"); }}><Copy /></Button></div>
+              {emailed && <p className="rounded-lg bg-success-soft p-2.5 text-sm text-success">Invitation envoyée par e-mail. Vous pouvez aussi partager ce lien directement.</p>}
               <p className="text-xs text-muted">Ce lien n’est affiché qu’une seule fois. Révoquez l’invitation s’il a été partagé par erreur.</p>
               <div className="flex justify-end"><Button onClick={() => setOpen(false)}>Terminé</Button></div>
             </div>
@@ -90,7 +92,7 @@ export function UsersManager({ members, invites, roles, canAssignOwner }: { memb
             <form className="space-y-4" onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
-              run(() => inviteUser({ email: String(f.get("email")), role: String(f.get("role")) }), { onSuccess: (d) => setLink(d?.link ?? null) });
+              run(() => inviteUser({ email: String(f.get("email")), role: String(f.get("role")) }), { onSuccess: (d) => { setLink(d?.link ?? null); setEmailed(!!d?.emailed); } });
             }}>
               <Field label="E-mail"><Input name="email" type="email" required autoFocus /></Field>
               <Field label="Rôle"><NativeSelect name="role" defaultValue="EMPLOYEE">{roleOptions.map(([r, l]) => <option key={r} value={r}>{l}</option>)}</NativeSelect></Field>

@@ -17,11 +17,13 @@ function withHtmlLang(req: NextRequest) {
 
 // Optimistic check only (cookie presence). Real authorization happens server-side in every page/action/route.
 const PUBLIC = [
-  "/login", "/signup", "/api/auth", "/offline", "/manifest.webmanifest", "/sw.js", "/icons", "/brand", "/api/health",
+  "/login", "/signup", "/forgot-password", "/reset-password", "/api/auth", "/offline", "/manifest.webmanifest", "/sw.js", "/icons", "/brand", "/api/health",
   // Public marketing site
   "/pricing", "/features", "/security", "/legal", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/llms.txt", "/llms-full.txt",
   // Payment-provider webhook: authenticated by its signature, not by a session cookie
   "/api/billing/webhook",
+  // Inbound e-mail webhook (receipts forwarded by e-mail): authenticated by its secret, not by a session cookie
+  "/api/inbound/brevo",
 ];
 
 export function proxy(req: NextRequest) {

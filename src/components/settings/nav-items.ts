@@ -1,8 +1,8 @@
-import { User, Bell, Building2, Coins, Tags, Users, HardDrive, CreditCard, Workflow, Wallet, FolderSync } from "lucide-react";
+import { User, Bell, Building2, Coins, Tags, Users, HardDrive, CreditCard, Workflow, Wallet, FolderSync, MailPlus } from "lucide-react";
 import type { MessageKey } from "@/i18n";
 import type { Permission } from "@/server/permissions";
 
-export type SettingsItem = { href: string; key: "profile" | "notifications" | "paymentMethods" | "organization" | "automation" | "ai" | "currency" | "categories" | "users" | "storage" | "googleDrive" | "system" | "billing"; icon: typeof User; group: "personal" | "workspace" | "data"; perm?: Permission };
+export type SettingsItem = { href: string; key: "profile" | "notifications" | "paymentMethods" | "organization" | "automation" | "ai" | "currency" | "categories" | "users" | "storage" | "emailForward" | "googleDrive" | "system" | "billing"; icon: typeof User; group: "personal" | "workspace" | "data"; perm?: Permission };
 
 export const SETTINGS_ITEMS: SettingsItem[] = [
   { href: "/settings/profile", key: "profile", icon: User, group: "personal" },
@@ -15,6 +15,7 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
   { href: "/settings/users", key: "users", icon: Users, group: "workspace", perm: "users:manage" },
   { href: "/settings/billing", key: "billing", icon: CreditCard, group: "workspace", perm: "billing:manage" },
   { href: "/settings/storage", key: "storage", icon: HardDrive, group: "data" },
+  { href: "/settings/email-forward", key: "emailForward", icon: MailPlus, group: "data" },
   { href: "/settings/google-drive", key: "googleDrive", icon: FolderSync, group: "data" },
 ];
 

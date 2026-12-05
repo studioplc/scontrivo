@@ -14,6 +14,7 @@
     "categories": { "title": "Catégories et règles", "description": "Catégories, règles automatiques, projets, tags et moyens de paiement." },
     "users": { "title": "Utilisateurs et permissions", "description": "Invitez des collègues et gérez les rôles." },
     "storage": { "title": "Stockage et export", "description": "Espace disque utilisé et export complet des données." },
+    "emailForward": { "title": "Reçus par e-mail", "description": "Transférez vos factures à votre adresse personnelle Impekko." },
     "googleDrive": { "title": "Google Drive", "description": "Copie automatique de vos justificatifs et de vos données dans votre Drive." },
     "system": { "title": "État du système", "description": "Serveur, base de données, files d'attente et fournisseurs." },
     "billing": { "title": "Facturation", "description": "Forfait, consommation, factures et moyen de paiement." }

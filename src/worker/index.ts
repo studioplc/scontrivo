@@ -1,7 +1,7 @@
 /**
  * Background worker — run as a separate process (docker service "worker").
  *   tsx --conditions=react-server src/worker/index.ts
- * Handles: AI extraction, the daily FX refresh, digests, PDF thumbnails and the Google Drive copy.
+ * Handles: AI extraction, the daily FX refresh, digests, PDF thumbnails, receipts forwarded by e-mail and the Google Drive copy.
  */
 import "dotenv/config";
 import { Worker, UnrecoverableError } from "bullmq";
@@ -13,6 +13,7 @@ import { refreshLatest } from "@/server/fx";
 import { sendDigests } from "@/server/automation/notify";
 import { generatePdfPreview } from "@/server/documents/pdf-preview";
 import { syncDrive } from "@/server/integrations/google-drive/sync";
+import { processInboundEmail, type InboundEmailJob } from "@/server/inbound/brevo";
 
 const concurrency = Number(process.env.AI_CONCURRENCY ?? 3);
 
@@ -48,6 +49,10 @@ const maintenance = new Worker(
     }
     if (job.name === "pdf-preview") {
       await generatePdfPreview((job.data as { documentId: string }).documentId);
+    }
+    if (job.name === "inbound-email") {
+      const r = await processInboundEmail(job.data as InboundEmailJob); // Drive copy follows the AI analysis, as for any receipt
+      if (r.imported) console.log(`[inbound] ${r.imported} receipt(s) imported`);
     }
     if (job.name === "drive-sweep") {
       const list = await db.integration.findMany({ where: { type: "GOOGLE_DRIVE", status: { in: ["CONNECTED", "ERROR"] } }, select: { id: true } });

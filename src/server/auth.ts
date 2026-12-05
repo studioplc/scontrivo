@@ -7,6 +7,7 @@ import { APIError } from "better-auth/api";
 import { db } from "./db";
 import { isSuperAdminEmail } from "./admin-emails";
 import { socialProvidersConfig } from "./auth-providers";
+import { emailContent, sendMail } from "./mail";
 
 export const auth = betterAuth({
   appName: "Impekko",
@@ -16,6 +17,18 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 10,
+    // "Mot de passe oublié" — link valid 1 hour, single use; every other session is signed out after the reset.
+    resetPasswordTokenExpiresIn: 3600,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      const { html, text } = emailContent({
+        title: "Réinitialiser votre mot de passe",
+        paragraphs: [`Bonjour${user.name ? " " + user.name : ""},`, "Vous avez demandé à changer le mot de passe de votre compte Impekko. Ce lien est valable une heure et ne fonctionne qu’une fois."],
+        button: { label: "Choisir un nouveau mot de passe", url },
+        footnote: "Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé.",
+      });
+      await sendMail({ to: user.email, subject: "Impekko — réinitialisation du mot de passe", html, text });
+    },
   },
   // Google / Apple: enabled only when their credentials are configured (see auth-providers.ts).
   socialProviders: socialProvidersConfig(),
