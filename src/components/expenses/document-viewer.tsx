@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Download, FileText, Minus, Plus, RotateCw, ChevronLeft, ChevronRight, SplitSquareHorizontal, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatBytes, cn } from "@/lib/utils";
+import { PdfPages } from "./pdf-pages";
 
 export type ViewerDoc = { id: string; isPrimary: boolean; filename: string; mimeType: string; size: number; sha256: string; hasOptimized: boolean; pageCount: number };
 
@@ -26,11 +27,15 @@ export function DocumentViewer({ docs, initialIndex = 0 }: { docs: ViewerDoc[]; 
             <Button size="icon-sm" variant="ghost" disabled={i === docs.length - 1} onClick={() => { setI(i + 1); setZoom(1); setRot(0); }} aria-label="Document suivant"><ChevronRight /></Button>
           </div>
         )}
-        {isImage && (
+        {(isImage || isPdf) && (
           <>
             <Button size="icon-sm" variant="ghost" onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))} aria-label="Zoom arrière"><Minus /></Button>
             <span className="w-10 text-center text-xs tabular text-muted">{Math.round(zoom * 100)}%</span>
             <Button size="icon-sm" variant="ghost" onClick={() => setZoom((z) => Math.min(4, z + 0.25))} aria-label="Zoom avant"><Plus /></Button>
+          </>
+        )}
+        {isImage && (
+          <>
             <Button size="icon-sm" variant="ghost" onClick={() => setRot((r) => (r + 90) % 360)} aria-label="Pivoter"><RotateCw /></Button>
             {d.hasOptimized && <Button size="sm" variant={compare ? "secondary" : "ghost"} onClick={() => setCompare(!compare)}><SplitSquareHorizontal />Original / amélioré</Button>}
           </>
@@ -42,11 +47,10 @@ export function DocumentViewer({ docs, initialIndex = 0 }: { docs: ViewerDoc[]; 
       </div>
       <div className="relative min-h-[360px] flex-1 overflow-auto bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:16px_16px]">
         {isPdf ? (
-          <div className="flex h-full min-h-[60vh] flex-col">
-            {/* iframe rather than <object>: Chrome and Safari display embedded PDFs more reliably this way */}
-            <iframe key={d.id} src={src("original")} title={d.filename} className="min-h-0 w-full flex-1 bg-white" />
-            <p className="border-t border-border bg-surface px-3 py-1.5 text-center text-xs text-muted">
-              PDF vide ? <a className="text-brand" href={src("original")} target="_blank" rel="noopener">Ouvrir dans un nouvel onglet</a> · <a className="text-brand" href={`${src("original")}&download=1`}>Télécharger</a>
+          <div className="flex min-h-full flex-col">
+            <div className="flex-1"><PdfPages key={d.id} src={src("original")} zoom={zoom} /></div>
+            <p className="sticky bottom-0 border-t border-border bg-surface px-3 py-1.5 text-center text-xs text-muted">
+              <a className="text-brand" href={src("original")} target="_blank" rel="noopener">Ouvrir dans un nouvel onglet</a> · <a className="text-brand" href={`${src("original")}&download=1`}>Télécharger</a>
             </p>
           </div>
         ) : isImage ? (
