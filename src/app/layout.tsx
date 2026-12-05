@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fredoka, Geist, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { Providers } from "@/components/providers";
 import { BRAND } from "@/lib/brand";
@@ -7,6 +7,8 @@ import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+/** Brand wordmark only (geometric, heavy, rounded): see Wordmark in src/components/logo.tsx. */
+const wordmark = Fredoka({ variable: "--font-wordmark", subsets: ["latin"], weight: ["600"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: BRAND.name, template: `%s · ${BRAND.name}` },
@@ -32,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Set by src/proxy.ts: the visitor's locale on marketing pages, "fr" in the app.
   const lang = (await headers()).get("x-html-lang") === "en" ? "en" : "fr";
   return (
-    <html lang={lang} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang={lang} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${wordmark.variable} h-full antialiased`}>
       <body className="min-h-full">
         <Providers>{children}</Providers>
       </body>

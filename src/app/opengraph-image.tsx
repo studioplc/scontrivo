@@ -37,7 +37,7 @@ export default function OpengraphImage() {
               <path d="M12.7 15.6L15.3 18.2L19.7 12.9" fill="none" stroke="#362A86" strokeWidth={2.7} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <div style={{ display: "flex", fontSize: 40, fontWeight: 700, color: "#fff", letterSpacing: -1.5 }}>
-              {BRAND.name}
+              {BRAND.name.toLowerCase()}
               <span style={{ color: C.mint }}>.</span>
             </div>
           </div>

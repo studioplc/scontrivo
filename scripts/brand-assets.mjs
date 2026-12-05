@@ -15,8 +15,8 @@ const glyph = (paper = "#fff", ink = "#362A86") =>
 
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${GRAD}<rect width="32" height="32" rx="9" fill="url(#g)"/>${glyph()}</svg>`;
 const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${GRAD}<rect width="32" height="32" fill="url(#g)"/><g transform="translate(4.8 4.8) scale(.7)">${glyph()}</g></svg>`;
-const font = `font-family="Geist, Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" letter-spacing="-0.6"`;
-const wordmark = (ink, accent) => `<text x="42" y="23.5" ${font} fill="${ink}"><tspan font-weight="600">Impekko</tspan><tspan font-weight="800" fill="${accent}">.</tspan></text>`; // text dot: follows the word whatever the fallback font
+const font = `font-family="Fredoka, Nunito, 'Varela Round', Quicksand, 'Arial Rounded MT Bold', sans-serif" font-size="23" letter-spacing="-0.2"`; // same typeface as the app wordmark (Fredoka 600)
+const wordmark = (ink, accent) => `<text x="42" y="23.5" ${font} fill="${ink}"><tspan font-weight="600">impekko</tspan><tspan font-weight="800" fill="${accent}">.</tspan></text>`; // text dot: follows the word whatever the fallback font
 const lockup = (tile, ink, accent) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 32" role="img" aria-label="Impekko">${tile}${wordmark(ink, accent)}</svg>`;
 const tile = `${GRAD}<rect width="32" height="32" rx="9" fill="url(#g)"/>${glyph()}`;
 
