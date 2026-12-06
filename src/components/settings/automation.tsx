@@ -29,7 +29,7 @@ export type AutomationForm = {
 const MODES = [
   { id: "AUTOPILOT", icon: Plane, title: "Autopilot", tag: "Automatisation maximale", text: "Tout est validé automatiquement dès que les contrôles essentiels sont satisfaits. Vous n’intervenez qu’en cas d’anomalie significative." },
   { id: "SMART_REVIEW", icon: ShieldCheck, title: "Vérification intelligente", tag: "Recommandé", text: "Les justificatifs fiables sont validés automatiquement ; seuls les cas ambigus, sensibles ou importants vous sont présentés, avec le champ précis à corriger." },
-  { id: "MANUAL_REVIEW", icon: UserCheck, title: "Vérification manuelle", tag: "Contrôle intégral", text: "L’IA lit et préremplit chaque dépense, mais rien n’est validé sans votre accord." },
+  { id: "MANUAL_REVIEW", icon: UserCheck, title: "Vérification manuelle", tag: "Contrôle intégral", text: "L’IA lit, contrôle et préremplit chaque dépense, mais rien n’est validé définitivement sans votre accord : les dépenses conformes sont marquées « Vérifiée par l’IA · à confirmer » et se valident en un clic." },
 ] as const;
 
 export function AutomationSettingsForm({ initial, canEdit, baseCurrency, categories, merchants }: { initial: AutomationForm; canEdit: boolean; baseCurrency: string; categories: { id: string; name: string; color: string }[]; merchants: { id: string; name: string }[] }) {

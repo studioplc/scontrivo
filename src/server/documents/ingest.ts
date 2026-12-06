@@ -5,7 +5,7 @@ import { db } from "../db";
 import { storage } from "../storage";
 import { sha256 } from "../crypto";
 import { sniff, virusScan } from "./validate";
-import { analyze, optimize, thumbnail, BLUR_THRESHOLD } from "./image";
+import { analyze, decodable, optimize, thumbnail, BLUR_THRESHOLD } from "./image";
 import { enqueueExtraction, enqueuePdfPreview } from "../jobs/queues";
 import { assertStorageAvailable } from "../billing/entitlements";
 import type { DocumentSource } from "@/generated/prisma/enums";
@@ -32,6 +32,21 @@ export type IngestInput = {
 export function keyFor(orgId: string, kind: string, ext: string) {
   const d = new Date();
   return `${orgId}/${kind}/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${randomUUID()}.${ext}`;
+}
+
+/** Working copy (JPEG) + thumbnail + image metrics, derived from an image buffer (HEIC converted first). */
+export async function deriveImageCopies(orgId: string, buf: Buffer, mime: string) {
+  const store = storage();
+  const opt = await optimize(await decodable(buf, mime));
+  const optimizedKey = keyFor(orgId, "derived", "jpg");
+  await store.put(optimizedKey, opt, "image/jpeg");
+  const thumbKey = keyFor(orgId, "thumbs", "webp");
+  await store.put(thumbKey, await thumbnail(opt), "image/webp");
+  const info = await analyze(opt);
+  let warning: string | null = null;
+  if (info.blurScore < BLUR_THRESHOLD) warning = "L'image semble floue — pensez à reprendre la photo";
+  if (info.width < 400 || info.height < 400) warning = "La résolution de l'image est très faible";
+  return { optimizedKey, thumbKey, info, warning };
 }
 
 /**
@@ -77,17 +92,13 @@ export async function ingestDocument(input: IngestInput) {
 
   if (type.mime.startsWith("image/")) {
     try {
-      const opt = await optimize(input.processedBuffer ?? input.buffer);
-      optimizedKey = keyFor(input.orgId, "derived", "jpg");
-      await store.put(optimizedKey, opt, "image/jpeg");
-      thumbKey = keyFor(input.orgId, "thumbs", "webp");
-      await store.put(thumbKey, await thumbnail(opt), "image/webp");
-      info = await analyze(opt);
-      if (info.blurScore < BLUR_THRESHOLD) warning = "L'image semble floue — pensez à reprendre la photo";
-      if (info.width < 400 || info.height < 400) warning = "La résolution de l'image est très faible";
-    } catch {
-      // e.g. HEVC-encoded HEIC that libvips cannot decode: keep the original, ask for a JPEG.
-      warning = "Impossible de décoder cette image pour l'analyse. L'original est conservé ; veuillez importer une copie JPEG/PNG.";
+      const d = await deriveImageCopies(input.orgId, input.processedBuffer ?? input.buffer, input.processedBuffer ? "image/jpeg" : type.mime);
+      ({ optimizedKey, thumbKey, info } = d);
+      warning = d.warning;
+    } catch (e) {
+      // Not decodable even after HEIC conversion: keep the original, ask for a JPEG.
+      console.error("[ingest] image decode", (e as Error).message);
+      warning ="Impossible de décoder cette image pour l'analyse. L'original est conservé ; veuillez importer une copie JPEG/PNG.";
     }
   } else if (type.mime === "application/pdf") {
     try {

@@ -32,6 +32,7 @@ export const CURRENCIES: { code: string; name: string; symbol: string }[] = [
   { code: "SEK", name: "Swedish Krona", symbol: "kr" },
   { code: "NOK", name: "Norwegian Krone", symbol: "kr" },
   { code: "DKK", name: "Danish Krone", symbol: "kr" },
+  { code: "BRL", name: "Brazilian Real", symbol: "R$" },
 ];
 // Display names in French (e.g. « dollar de Hong Kong »), falling back to the English names above.
 const FR_NAMES = (() => { try { return new Intl.DisplayNames(["fr"], { type: "currency" }); } catch { return null; } })();

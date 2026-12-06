@@ -6,7 +6,7 @@ ARG NODE_VERSION=24-bookworm-slim
 
 FROM node:${NODE_VERSION} AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable && apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl && apt-get clean
+RUN corepack enable && apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl libheif-examples && apt-get clean && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 FROM base AS deps
@@ -27,6 +27,8 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build \
 FROM node:${NODE_VERSION} AS web
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
+# libheif-examples: heif-convert decodes iPhone HEIC (HEVC) photos, which sharp's bundled libvips cannot.
+RUN apt-get update && apt-get install -y --no-install-recommends libheif-examples && apt-get clean && rm -rf /var/lib/apt/lists/*
 RUN groupadd -g 1001 app && useradd -u 1001 -g app -m app && mkdir -p /data/storage && chown -R app:app /data
 COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static

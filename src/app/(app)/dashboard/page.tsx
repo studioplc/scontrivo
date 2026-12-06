@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Camera, FileWarning, Inbox, Loader2, PenLine, Receipt, Sparkles, Wallet } from "lucide-react";
 import { requirePageContext } from "@/server/tenancy";
 import { db } from "@/server/db";
-import { getKpis, getPeriodTrend, forecastForTrend, getByCategory, getTopSuppliers, getRecentExpenses, getInsights } from "@/server/analytics";
+import { getKpis, getPeriodTrend, forecastForTrend, getByCategory, getTopSuppliers, getInsights } from "@/server/analytics";
 import { rangeQuery, resolveRange } from "@/components/shell/period";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/misc";
@@ -13,6 +13,7 @@ import { cn, formatDate } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 import { Suspense } from "react";
 import { PeriodPicker } from "@/components/shell/period-picker";
+import { ReceiptsOverview } from "@/components/dashboard/receipts-overview";
 
 export const metadata = { title: "Tableau de bord" };
 
@@ -47,8 +48,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     );
   }
 
-  const [kpis, trend, byCat, suppliers, recent, insights] = await Promise.all([
-    getKpis(ctx, range), getPeriodTrend(ctx, range), getByCategory(ctx, range), getTopSuppliers(ctx, range, 6), getRecentExpenses(ctx, 8), getInsights(ctx, 5),
+  const [kpis, trend, byCat, suppliers, insights] = await Promise.all([
+    getKpis(ctx, range), getPeriodTrend(ctx, range), getByCategory(ctx, range), getTopSuppliers(ctx, range, 6), getInsights(ctx, 5),
   ]);
   const forecast = forecastForTrend(trend, 2);
   const trendData = [
@@ -58,9 +59,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <h1 className="text-2xl font-semibold tracking-tight">{hello(greeting())}</h1>
+
+      <ReceiptsOverview ctx={ctx} />
+
+      <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border pt-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{hello(greeting())}</h1>
+          <h2 className="text-lg font-semibold tracking-tight">Statistiques</h2>
           <p className="text-sm text-muted">{range.label} · montants en {cur}</p>
         </div>
         <div className="flex flex-wrap gap-2"><Suspense><PeriodPicker defaultPeriod="this-month" /></Suspense></div>
@@ -73,13 +78,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <Kpi label="Dépense moyenne" value={formatMoney(kpis.average, cur)} sub={`${kpis.receiptsCount} avec justificatif`} href="/analytics" />
       </div>
 
-      {(kpis.needsReview > 0 || kpis.processing > 0) && (
-        <div className="flex flex-wrap gap-2">
-          {kpis.needsReview > 0 && <Alert href="/inbox?tab=attention" icon={FileWarning} tone="warning" text={`${kpis.needsReview} justificatif${kpis.needsReview > 1 ? "s" : ""} à vérifier`} />}
-          {kpis.processing > 0 && <Alert href="/inbox?tab=processing" icon={Loader2} tone="brand" text={`${kpis.processing} en cours d’analyse`} spin />}
-        </div>
-      )}
-
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">
           <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">{trend.unit === "day" ? "Dépenses par jour" : "Dépenses par mois"}</h2><span className="text-xs text-muted">{range.label} · tirets = année précédente{forecast.length ? " · pointillés = prévision indicative" : ""}</span></div>
@@ -91,22 +89,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
           <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Principaux fournisseurs</h2><Link href="/suppliers" className="text-xs text-brand">Tout voir</Link></div>
           <BarBreakdown items={suppliers.map((s) => ({ key: s.id ?? s.name, label: s.name, value: Number(s.total), secondary: `${s.count}×`, href: s.id ? `/suppliers/${s.id}` : undefined }))} currency={cur} max={6} />
-        </Card>
-        <Card className="p-5">
-          <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Dépenses récentes</h2><Link href="/expenses" className="text-xs text-brand">Tout voir</Link></div>
-          <ul className="divide-y divide-border">
-            {recent.map((e) => (
-              <li key={e.id}><Link href={`/expenses/${e.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-2">
-                <span className="size-2 shrink-0 rounded-full" style={{ background: e.categoryColor ?? "var(--fg-subtle)" }} />
-                <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{e.merchantName ?? e.description ?? "Sans titre"}</div><div className="text-xs text-muted">{formatDate(e.date)} · {e.categoryName ?? "Sans catégorie"}</div></div>
-                <div className="text-right text-sm tabular">{formatMoney(e.total, e.currency)}{e.currency !== cur && <div className="text-[11px] text-muted">{formatMoney(e.baseAmount, cur)}</div>}</div>
-              </Link></li>
-            ))}
-          </ul>
         </Card>
         <Card className="p-5">
           <div className="mb-1 flex items-center gap-2"><Sparkles className="size-4 text-brand" /><h2 className="text-sm font-semibold">Suggestions</h2></div>

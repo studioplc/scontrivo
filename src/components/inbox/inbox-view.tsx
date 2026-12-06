@@ -139,6 +139,8 @@ function DocCard({ d, selected, onToggle, onRun }: { d: InboxDoc; selected: bool
   const href = d.duplicateId ? `/inbox/duplicates/${d.duplicateId}` : d.expense ? `/expenses/${d.expense.id}` : d.exactDuplicateOf ? `/expenses/${d.exactDuplicateOf}` : null;
   const auto = d.validation === "AUTO_VALIDATED" && d.status === "VALIDATED";
   const blocking = d.issues.some((i) => i.severity === "blocking");
+  // Manual-review mode: every check passed, the expense only waits for the user's confirmation.
+  const aiOk = d.status === "READY" && !!d.expense && !d.issues.some((i) => i.severity !== "info");
   return (
     <motion.li layout className={cn("group relative overflow-hidden rounded-2xl border bg-surface shadow-card transition", selected ? "border-brand ring-4 ring-[var(--ring)]" : "border-border hover:border-border-strong")}>
       <div className="flex gap-3 p-3">
@@ -171,7 +173,7 @@ function DocCard({ d, selected, onToggle, onRun }: { d: InboxDoc; selected: bool
           </div>
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              {auto ? <Badge tone="success"><Zap className="size-3" />Validée automatiquement</Badge> : d.validation === "CORRECTION_REQUIRED" ? <Badge tone="danger">Correction nécessaire</Badge> : d.exactDuplicateOf ? <Badge tone="warning">Doublon exact</Badge> : <AnalysisBadge status={d.status} />}
+              {auto ? <Badge tone="success"><Zap className="size-3" />Validée automatiquement</Badge> : d.validation === "CORRECTION_REQUIRED" ? <Badge tone="danger">Correction nécessaire</Badge> : d.exactDuplicateOf ? <Badge tone="warning">Doublon exact</Badge> : aiOk ? <Badge tone="success"><Bot className="size-3" />Vérifiée par l’IA · à confirmer</Badge> : <AnalysisBadge status={d.status} />}
               {d.expense?.category && <Badge><span className="size-1.5 rounded-full" style={{ background: d.expense.category.color }} />{d.expense.category.name}</Badge>}
             </div>
             {d.expense && <Money value={d.expense.total} currency={d.expense.currency} base={d.expense.baseAmount} baseCurrency={d.expense.baseCurrency} className="text-sm" />}
@@ -190,7 +192,10 @@ function DocCard({ d, selected, onToggle, onRun }: { d: InboxDoc; selected: bool
       {(d.score != null || d.confidence != null) && !busy && (d.issues.length === 0 || d.status === "VALIDATED") && d.status !== "ERROR" && (
         <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted">
           {d.score != null ? <span>Score de fiabilité <span className={cn("tabular font-medium", d.score >= 95 ? "text-success" : d.score >= 75 ? "text-fg" : "text-danger")}>{d.score}/100</span></span> : <span>Fiabilité IA (estimation) <span className="tabular font-medium text-fg">{Math.round(d.confidence! * 100)} %</span></span>}
-          {href && <Link href={href} className="font-medium text-brand">{d.status === "READY" ? "Vérifier et valider" : "Ouvrir"}</Link>}
+          <span className="flex items-center gap-3">
+            {href && <Link href={href} className="font-medium text-brand">{d.status === "READY" ? "Vérifier" : "Ouvrir"}</Link>}
+            {aiOk && <button className="inline-flex items-center gap-1 rounded-md bg-brand px-2 py-1 font-medium text-white hover:bg-brand/90" onClick={() => onRun(() => validateDocuments([d.id]))}><CheckCheck className="size-3.5" />Valider</button>}
+          </span>
         </div>
       )}
     </motion.li>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Check, Copy, FileSpreadsheet, FileText, Fingerprint, ImageIcon, Plus, ShieldCheck, Smartphone, TriangleAlert, Utensils } from "lucide-react";
 import { formatMoney, type Locale } from "@/marketing/locale";
+import { demoFor } from "@/marketing/demo-data";
 import type { MarketingDictionary } from "@/marketing/types";
 import { cn } from "@/lib/utils";
 import { btn, Container, DemoBadge, SectionHeading } from "./ui";
@@ -97,8 +98,8 @@ function ScannerMock({ m, locale }: { m: Mock; locale: Locale }) {
       <div className={cn(panel, "flex-1 divide-y divide-border text-[12.5px]")}>
         {[
           { k: "Le Comptoir des Halles", ok: true },
-          { k: formatMoney(locale, "€", 62.5), ok: true, num: true },
-          { k: formatMoney(locale, "€", 5.68), ok: false, num: true },
+          { k: formatMoney(locale, demoFor(locale).base.symbol, 62.5), ok: true, num: true },
+          { k: formatMoney(locale, demoFor(locale).base.symbol, 5.68), ok: false, num: true },
         ].map((r) => (
           <div key={r.k} className="flex items-center justify-between gap-3 px-3 py-2.5">
             <span className={cn("truncate font-medium text-fg", r.num && "tabular")}>{r.k}</span>
@@ -197,7 +198,7 @@ function ReportMock({ m, locale }: { m: Mock; locale: Locale }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[13px] font-semibold text-fg">{m.reportName}</p>
-          <p className="tabular mt-0.5 text-[12px] text-muted">12 · {formatMoney(locale, "€", 1284.4)}</p>
+          <p className="tabular mt-0.5 text-[12px] text-muted">12 · {formatMoney(locale, demoFor(locale).base.symbol, 1284.4)}</p>
         </div>
         <div className="flex gap-1.5">
           {[
@@ -250,7 +251,7 @@ function DuplicateMock({ m, locale }: { m: Mock; locale: Locale }) {
             <p className="truncate text-[12.5px] font-medium text-fg">Noodle Lab</p>
             <p className="text-[11px] text-muted">{i === 0 ? "IMG_2041.jpg" : "noodle-lab.pdf"}</p>
           </div>
-          <span className="tabular text-[12.5px] font-semibold text-fg">{formatMoney(locale, "€", 18.5)}</span>
+          <span className="tabular text-[12.5px] font-semibold text-fg">{formatMoney(locale, demoFor(locale).base.symbol, 18.5)}</span>
           {i === 1 && (
             <span className="hidden items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-[#8a5a00] dark:text-warning sm:inline-flex">
               <Copy className="size-3" />{m.likelyDuplicate}

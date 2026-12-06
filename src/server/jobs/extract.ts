@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "../db";
 import { storage } from "../storage";
+import { deriveImageCopies } from "../documents/ingest";
 import { getExtractionProvider } from "../ai";
 import { ExtractionSchema, PROMPT_VERSION } from "../ai/schema";
 import { runChecks } from "../ai/checks";
@@ -61,7 +62,17 @@ async function runExtraction(data: ExtractionData, attempt: number, usage: { key
     if (!apiKey) throw new PermanentError("Le service d'IA n'est pas encore configuré — contactez l'administrateur");
 
     const store = storage();
-    const key = doc.mimeType.startsWith("image/") ? doc.optimizedKey : doc.mimeType === "application/pdf" ? doc.storageKey : null;
+    let key = doc.mimeType.startsWith("image/") ? doc.optimizedKey : doc.mimeType === "application/pdf" ? doc.storageKey : null;
+    if (!key && doc.mimeType.startsWith("image/")) {
+      // Imported before HEIC conversion existed (or a transient decode failure): derive the working copy now.
+      try {
+        const d = await deriveImageCopies(orgId, await store.get(doc.storageKey), doc.mimeType);
+        await db.document.update({ where: { id: documentId }, data: { optimizedKey: d.optimizedKey, thumbnailKey: d.thumbKey, width: d.info.width, height: d.info.height, blurScore: d.info.blurScore, perceptualHash: d.info.dHash, errorMessage: d.warning } });
+        key = d.optimizedKey;
+      } catch (e) {
+        console.error("[extract] image decode", (e as Error).message);
+      }
+    }
     if (!key) throw new PermanentError("Ce fichier ne peut pas être analysé (image non prise en charge ou illisible). Importez une copie JPEG/PNG/PDF.");
     const buf = await store.get(key);
     const mimeType = doc.mimeType.startsWith("image/") ? "image/jpeg" : "application/pdf";

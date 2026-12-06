@@ -1,12 +1,13 @@
-import { BASE_SYMBOL } from "@/marketing/demo-data";
 import { Info } from "lucide-react";
-import { CURRENCY_SHOWCASE, toBase } from "@/marketing/demo-data";
-import { formatAmount, formatMoney, type Locale } from "@/marketing/locale";
+import { demoFor, toBase } from "@/marketing/demo-data";
+import { fmt, formatAmount, formatMoney, type Locale } from "@/marketing/locale";
 import type { MarketingDictionary } from "@/marketing/types";
 import { Container, DemoBadge, Glow, SectionHeading } from "./ui";
 
 export function CurrencyShowcase({ t, common, locale }: { t: MarketingDictionary["currency"]; common: MarketingDictionary["common"]; locale: Locale }) {
-  const rows = CURRENCY_SHOWCASE.map((c, i) => ({ ...c, ...t.rows[i], base: toBase(c.amount, c.rate) }));
+  const { base, showcase } = demoFor(locale);
+  const BASE_SYMBOL = base.symbol;
+  const rows = showcase.map((c, i) => ({ ...c, ...t.rows[i], base: toBase(c.amount, c.rate) }));
   const total = Math.round(rows.reduce((s, r) => s + r.base, 0) * 100) / 100;
   return (
     <section aria-labelledby="currency-title" className="relative isolate overflow-hidden bg-ink py-20 sm:py-28">
@@ -16,7 +17,7 @@ export function CurrencyShowcase({ t, common, locale }: { t: MarketingDictionary
           <SectionHeading id="currency-title" eyebrow={t.eyebrow} title={t.title} body={t.body} dark align="left" />
           <p className="mt-6 flex max-w-lg gap-2 text-[14px] leading-relaxed text-white/70">
             <Info className="mt-0.5 size-4 shrink-0 text-[#B4ABFF]" aria-hidden />
-            {t.note}
+            {fmt(t.note, { base: base.code })}
           </p>
         </div>
         <div className="rounded-3xl bg-white/[0.04] p-2 ring-1 ring-white/10 backdrop-blur">
@@ -30,7 +31,7 @@ export function CurrencyShowcase({ t, common, locale }: { t: MarketingDictionary
               <tr className="text-[12px] text-white/70">
                 <th scope="col" className="px-4 py-2 font-medium"><span className="sr-only">{t.rows[0]?.merchant}</span></th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">{t.original}</th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">{t.base}</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">{fmt(t.base, { base: base.code })}</th>
               </tr>
             </thead>
             <tbody>
@@ -50,7 +51,7 @@ export function CurrencyShowcase({ t, common, locale }: { t: MarketingDictionary
             </tbody>
             <tfoot>
               <tr className="border-t border-white/15">
-                <th scope="row" colSpan={2} className="px-4 py-4 text-[14px] font-medium text-white/80">{t.total}</th>
+                <th scope="row" colSpan={2} className="px-4 py-4 text-[14px] font-medium text-white/80">{fmt(t.total, { base: base.code })}</th>
                 <td className="tabular px-4 py-4 text-right text-[20px] font-semibold tracking-tight text-white">{formatMoney(locale, BASE_SYMBOL, total)}</td>
               </tr>
             </tfoot>

@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { PLANS } from "@/lib/plans";
-import { DEMO_EXAMPLES } from "@/marketing/demo-data";
-import { fmt, formatDay, formatMoney, type Locale } from "@/marketing/locale";
+import { demoFor } from "@/marketing/demo-data";
+import { fmt, formatAmount, formatDay, formatMoney, type Locale } from "@/marketing/locale";
 import type { MarketingDictionary } from "@/marketing/types";
 import { cn } from "@/lib/utils";
 import { btn, Container, Eyebrow, Glow } from "./ui";
@@ -53,8 +53,11 @@ export function Hero({ t, locale, signupHref = "/signup" }: { t: MarketingDictio
 function HeroVisual({ t, locale }: { t: MarketingDictionary; locale: Locale }) {
   const m = t.hero.mock;
   const fl = t.hero.film;
-  const r = DEMO_EXAMPLES[0];
-  const eur = (n: number) => formatMoney(locale, "€", n);
+  const set = demoFor(locale);
+  const r = set.examples[0];
+  const eur = (n: number) => formatMoney(locale, set.base.symbol, n);
+  const cat = (k: string) => m.categories[k as keyof typeof m.categories];
+  const [a1, a2, a3] = set.hero.amounts;
   const f: FilmData = {
     label: t.hero.visualLabel,
     pause: fl.pause,
@@ -79,21 +82,21 @@ function HeroVisual({ t, locale }: { t: MarketingDictionary; locale: Locale }) {
     receipt: {
       merchant: r.merchant,
       address: r.address,
-      lines: r.lines.map((l) => ({ label: l.label, amount: l.amount.toFixed(2) })),
+      lines: r.lines.map((l) => ({ label: l.label, amount: formatAmount(locale, l.amount) })),
       totalLabel: t.demo.receiptWords.total,
       total: formatMoney(locale, r.symbol, r.total),
       when: `${formatDay(locale, r.date)} · 12:41`,
     },
     card: { kind: m.kind, total: formatMoney(locale, r.symbol, r.total), dateLabel: m.date, date: formatDay(locale, r.date), categoryLabel: m.category, categoryValue: m.categoryValue, validated: m.validated, aiRead: m.aiRead },
     rows: [
-      { name: "Taxi Rive Gauche", cat: m.categories.transport, amount: eur(24.8) },
-      { name: "Atelier Nord", cat: m.categories.software, amount: eur(240) },
+      { name: set.hero.rows[0][0], cat: cat(set.hero.rows[0][1]), amount: eur(a1) },
+      { name: set.hero.rows[1][0], cat: cat(set.hero.rows[1][1]), amount: eur(a2) },
     ],
-    newRow: { name: "SNCF Connect", cat: m.categories.transport, amount: eur(64) },
+    newRow: { name: set.hero.newRow, cat: m.categories.transport, amount: eur(a3) },
     mail: t.inbound.mail,
     dash: {
       title: `${m.expenses} · ${m.thisMonth}`,
-      total: eur(2184.5),
+      total: eur(set.hero.dashTotal),
       cats: [
         { name: m.categories.transport, share: 34 },
         { name: m.categories.meals, share: 27 },

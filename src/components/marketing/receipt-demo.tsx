@@ -1,8 +1,7 @@
 "use client";
-import { BASE_CODE, BASE_SYMBOL } from "@/marketing/demo-data";
 import { useRef, useState } from "react";
 import { ArrowRight, Car, Check, Fingerprint, FileText, Utensils, Sparkles, ShieldCheck } from "lucide-react";
-import { DEMO_EXAMPLES, toBase, type DemoExample, type DemoId } from "@/marketing/demo-data";
+import { demoFor, toBase, type DemoExample, type DemoId } from "@/marketing/demo-data";
 import { fmt, formatAmount, formatDay, formatMoney, type Locale } from "@/marketing/locale";
 import type { MarketingDictionary } from "@/marketing/types";
 import { cn } from "@/lib/utils";
@@ -16,6 +15,7 @@ const d = (s: number) => ({ "--sv-delay": `${s}s` }) as React.CSSProperties;
 export function ReceiptDemo({ t, common, locale, signupHref }: { t: MarketingDictionary["demo"]; common: MarketingDictionary["common"]; locale: Locale; signupHref: string }) {
   const [active, setActive] = useState<DemoId>("restaurant");
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const { base, examples: DEMO_EXAMPLES } = demoFor(locale);
   const ex = DEMO_EXAMPLES.find((e) => e.id === active)!;
 
   const onKey = (e: React.KeyboardEvent, i: number) => {
@@ -52,7 +52,7 @@ export function ReceiptDemo({ t, common, locale, signupHref }: { t: MarketingDic
                 )}
               >
                 <Icon className="size-4" aria-hidden />
-                {t.tabs[e.id]}
+                {t.tabs[e.id]} · {e.currency}
               </button>
             );
           })}
@@ -89,15 +89,15 @@ export function ReceiptDemo({ t, common, locale, signupHref }: { t: MarketingDic
 
             <div className="sv-reveal mt-4 rounded-2xl bg-brand-soft p-4" style={d(0.45)}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-[13px] font-medium text-fg">{t.fields.converted}</span>
-                <span className="tabular text-[22px] font-semibold tracking-tight text-fg">{formatMoney(locale, BASE_SYMBOL, toBase(ex.total, ex.rate))}</span>
+                <span className="text-[13px] font-medium text-fg">{fmt(t.fields.converted, { base: base.code })}</span>
+                <span className="tabular text-[22px] font-semibold tracking-tight text-fg">{formatMoney(locale, base.symbol, toBase(ex.total, ex.rate))}</span>
               </div>
               <p className="mt-1 text-[12.5px] text-muted">
-                {ex.currency === BASE_CODE ? (
+                {ex.currency === base.code ? (
                   t.sameCurrency
                 ) : (
                   <>
-                    <span className="font-semibold text-fg">{common.exampleRate}</span> · {fmt(t.rateLine, { from: ex.currency, rate: formatAmount(locale, ex.rate) })}
+                    <span className="font-semibold text-fg">{common.exampleRate}</span> · {fmt(t.rateLine, { from: ex.currency, rate: formatAmount(locale, ex.rate), base: base.code })}
                   </>
                 )}
               </p>
@@ -160,7 +160,7 @@ function DemoDocument({ ex, t, locale }: { ex: DemoExample; t: MarketingDictiona
           <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-x-4 border-y border-[#e5e7eb] py-2 text-[11px]">
             <span />
             <span className="font-semibold">{w.qty}</span>
-            <span className="text-right font-semibold">EUR</span>
+            <span className="text-right font-semibold">{ex.currency}</span>
             {ex.lines.map((l) => (
               <span key={l.label} className="contents">
                 <span>{l.label}</span>
@@ -172,7 +172,7 @@ function DemoDocument({ ex, t, locale }: { ex: DemoExample; t: MarketingDictiona
           <div className="ml-auto mt-2 w-40 text-[11px]">
             <p className="flex justify-between"><span className="text-[#475569]">{w.subtotal}</span><span className="tabular">{amt(ex.total - ex.tax)}</span></p>
             <p className="flex justify-between"><span className="text-[#475569]">VAT 20%</span><span className="tabular">{amt(ex.tax)}</span></p>
-            <p className="mt-1 flex justify-between border-t border-[#e5e7eb] pt-1 text-[12.5px] font-bold"><span>{w.total}</span><span className="tabular">€&nbsp;{amt(ex.total)}</span></p>
+            <p className="mt-1 flex justify-between border-t border-[#e5e7eb] pt-1 text-[12.5px] font-bold"><span>{w.total}</span><span className="tabular">{ex.symbol}&nbsp;{amt(ex.total)}</span></p>
           </div>
         </>
       ) : (

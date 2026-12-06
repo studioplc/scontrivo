@@ -1,4 +1,36 @@
 import sharp from "sharp";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+
+const run = promisify(execFile);
+
+/**
+ * iPhone photos are HEIC encoded with HEVC, which the prebuilt libvips in sharp cannot decode (patents).
+ * Returns a buffer sharp can read: the input itself when it decodes, otherwise a JPEG produced by
+ * libheif's `heif-convert` (Linux image) or `sips` (macOS dev). The original file is never modified.
+ */
+export async function decodable(buf: Buffer, mime: string): Promise<Buffer> {
+  if (!/^image\/hei[cf]/.test(mime)) return buf;
+  try {
+    await sharp(buf, { failOn: "none" }).resize(8, 8).raw().toBuffer();
+    return buf;
+  } catch {
+    /* fall through to the external decoder */
+  }
+  const dir = await mkdtemp(join(tmpdir(), "heic-"));
+  try {
+    const src = join(dir, "in.heic"), out = join(dir, "out.jpg");
+    await writeFile(src, buf);
+    const cmd: [string, string[]] = process.platform === "darwin" ? ["sips", ["-s", "format", "jpeg", src, "--out", out]] : ["heif-convert", ["-q", "92", src, out]];
+    await run(cmd[0], cmd[1], { timeout: 30_000 });
+    return await readFile(out);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
 
 export type ImageInfo = { width: number; height: number; blurScore: number; dHash: string };
 
