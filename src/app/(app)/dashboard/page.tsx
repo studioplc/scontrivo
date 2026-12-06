@@ -61,7 +61,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">{hello(greeting())}</h1>
 
-      <ReceiptsOverview ctx={ctx} />
+      <ReceiptsOverview ctx={ctx} filter={sp.f} query={sp} />
 
       <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border pt-6">
         <div>
